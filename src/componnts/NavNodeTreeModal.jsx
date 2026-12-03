@@ -3,30 +3,21 @@ import { Link } from 'react-scroll';
 import { Icon } from '@iconify/react';
 import gsap from 'gsap';
 import { sectionsList, sectionIcons } from '../constants';
-import { ModularDigits } from './ModularCounter';
 
-const HEX_CLIP = 'polygon(16% 0%, 84% 0%, 100% 50%, 84% 100%, 16% 100%, 0% 50%)';
+const WIDE_CHAMFER_CLIP =
+  'polygon(21% 0%, 79% 0%, 100% 38%, 100% 62%, 79% 100%, 21% 100%, 0% 62%, 0% 38%)';
 const OUTER_BADGE_CLIP =
   'polygon(0 0, 100% 0, 100% 100%, 14px 100%, 0 calc(100% - 14px))';
 const INNER_BADGE_CLIP =
   'polygon(0 0, 100% 0, 100% 100%, 13px 100%, 0 calc(100% - 13px))';
 
 const NAV_POSITIONS = {
-  home: { left: '50%', top: '12.8%', conduit: 'M 420 218 L 420 158' },
-  about: { left: '18.1%', top: '31.25%', conduit: 'M 342 272 L 284 220 L 253 220' },
-  works: { left: '81.9%', top: '31.25%', conduit: 'M 498 272 L 556 220 L 587 220' },
-  experience: { left: '18.1%', top: '68.75%', conduit: 'M 342 368 L 284 420 L 253 420' },
-  achievements: { left: '81.9%', top: '68.75%', conduit: 'M 498 368 L 556 420 L 587 420' },
-  contact: { left: '50%', top: '87.2%', conduit: 'M 420 422 L 420 482' },
-};
-
-const SECTION_SUBLABELS = {
-  home: 'MAIN_STAGE',
-  about: 'SYS_PROFILE',
-  works: 'ARCHIVE_DB',
-  experience: 'CYBER_LOGS',
-  achievements: 'HONOR_BADGES',
-  contact: 'COMM_LINK',
+  home: { left: '50%', top: '14.85%', conduit: 'M 580 226 L 580 184' },
+  about: { left: '20.52%', top: '31.52%', conduit: 'M 526 276 L 462 212 L 420 212' },
+  works: { left: '79.48%', top: '31.52%', conduit: 'M 634 276 L 698 212 L 740 212' },
+  experience: { left: '20.52%', top: '68.48%', conduit: 'M 526 384 L 462 448 L 420 448' },
+  achievements: { left: '79.48%', top: '68.48%', conduit: 'M 634 384 L 698 448 L 740 448' },
+  contact: { left: '50%', top: '85.15%', conduit: 'M 580 434 L 580 476' },
 };
 
 const SOCIAL_BADGES = [
@@ -79,9 +70,7 @@ const NavBadgeLink = ({ href, tag, label, icon, external = true }) => (
   </a>
 );
 
-const NavHexNode = ({ section, index, isHovered, onHover, onLeave, onNavigate }) => {
-  const num = index + 1;
-
+const NavHexNode = ({ section, isHovered, onHover, onLeave, onNavigate }) => {
   return (
     <Link
       to={section}
@@ -93,73 +82,48 @@ const NavHexNode = ({ section, index, isHovered, onHover, onLeave, onNavigate })
       onClick={onNavigate}
       onMouseEnter={() => onHover(section)}
       onMouseLeave={onLeave}
-      style={{ width: '24cqw', height: '18cqw' }}
-      className="nav-tree-hex group relative block cursor-pointer focus:outline-none transition-transform duration-300 hover:scale-[1.05] active:scale-[0.98]"
+      style={{ width: '34.48cqw', height: '15.52cqw', clipPath: WIDE_CHAMFER_CLIP }}
+      className="nav-tree-hex group relative block cursor-pointer outline-none focus:outline-none focus-visible:outline-none transition-transform duration-300 hover:scale-[1.03] active:scale-[0.98]"
     >
       <svg
-        viewBox="0 0 176 132"
+        viewBox="0 0 400 180"
         className="absolute inset-0 w-full h-full pointer-events-none"
         fill="none"
       >
         <polygon
-          points="28,2 148,2 174,66 148,130 28,130 2,66"
+          points="84,4 316,4 396,68 396,112 316,176 84,176 4,112 4,68"
           fill={isHovered ? '#1a1114' : '#0f1419'}
-          stroke={isHovered ? '#ff5a43' : 'rgba(255, 90, 67, 0.42)'}
-          strokeWidth={isHovered ? '2.5' : '1.5'}
+          stroke={isHovered ? '#ff5a43' : 'rgba(255, 90, 67, 0.45)'}
+          strokeWidth={isHovered ? '3.5' : '2'}
           className="transition-colors duration-300 group-hover:stroke-[#ff5a43] group-[.nav-hex-active]:stroke-[#ff5a43] group-[.nav-hex-active]:fill-[#1c1013]"
         />
         <polygon
-          points="32,8 144,8 167,66 144,124 32,124 9,66"
+          points="88,12 312,12 388,72 388,108 312,168 88,168 12,108 12,72"
           fill="none"
-          stroke={isHovered ? '#ff5a43' : 'rgba(255, 90, 67, 0.25)'}
-          strokeWidth="0.75"
+          stroke={isHovered ? '#ff5a43' : 'rgba(255, 90, 67, 0.28)'}
+          strokeWidth="1"
           className="group-hover:stroke-[#ff5a43] group-[.nav-hex-active]:stroke-[#ff5a43]"
         />
+        <line x1="150" y1="16" x2="250" y2="16" stroke="#ff5a43" strokeWidth="2.2" opacity={isHovered ? 0.95 : 0.35} />
+        <line x1="150" y1="164" x2="250" y2="164" stroke="#ff5a43" strokeWidth="1.6" opacity="0.25" />
       </svg>
 
-      <div
-        className="relative z-10 w-full h-full flex flex-col items-center justify-center px-[10%] py-[6%] select-none"
-        style={{ clipPath: HEX_CLIP }}
-      >
-        <span
-          className={`w-[22%] h-[2px] mb-[4%] transition-colors duration-300 ${
-            isHovered
-              ? 'bg-[#ff5a43]'
-              : 'bg-[#ff5a43]/35 group-hover:bg-[#ff5a43] group-[.nav-hex-active]:bg-[#ff5a43]'
-          }`}
+      <div className="relative z-10 w-full h-full flex flex-col items-center justify-center gap-[8%] px-[14%] py-[8%] select-none">
+        <Icon
+          icon={sectionIcons[section]}
+          style={{ width: 'clamp(20px, 2.75cqw, 36px)', height: 'clamp(20px, 2.75cqw, 36px)' }}
+          className="shrink-0 text-[#ff5a43] transition-all duration-300 group-hover:scale-110"
         />
 
         <span
-          style={{ fontSize: 'clamp(9px, 1.35cqw, 14px)' }}
-          className={`font-extrabold tracking-[0.14em] uppercase leading-none transition-colors duration-300 ${
+          style={{ fontSize: 'clamp(11px, 1.35cqw, 18px)' }}
+          className={`font-extrabold tracking-[0.18em] uppercase leading-none text-center whitespace-nowrap transition-colors duration-300 ${
             isHovered
               ? 'text-[#ff5a43]'
               : 'text-[#f2ece9] group-hover:text-[#ff5a43] group-[.nav-hex-active]:text-[#ff5a43]'
           }`}
         >
           {section}
-        </span>
-
-        <div className="flex items-center justify-center gap-[6%] my-[5%]">
-          <Icon
-            icon={sectionIcons[section]}
-            style={{ width: 'clamp(16px, 2.5cqw, 26px)', height: 'clamp(16px, 2.5cqw, 26px)' }}
-            className="shrink-0 text-[#ff5a43] transition-all duration-300 group-hover:scale-110"
-          />
-          <ModularDigits
-            value={num}
-            digitColor="#f2ece9"
-            shardColor="#ff5a43"
-            blendMode="normal"
-            style={{ width: '8.2cqw', height: '4.7cqw' }}
-          />
-        </div>
-
-        <span
-          style={{ fontSize: 'clamp(7px, 0.95cqw, 10px)' }}
-          className="font-mono tracking-[0.14em] text-[#ff5a43]/70 font-semibold uppercase leading-none"
-        >
-          {SECTION_SUBLABELS[section] || 'NODE'}
         </span>
       </div>
     </Link>
@@ -431,18 +395,18 @@ const NavNodeTreeModal = ({ isOpen, onClose, onExitComplete }) => {
         </div>
       </div>
 
-      {/* Desktop / Tablet 6-Hex Radial Navigation Tree */}
+      {/* Desktop / Tablet Spread Wide 6-Cell Chamfered Node Tree */}
       <div className="hidden md:flex flex-1 items-center justify-center py-2 min-h-0 relative z-20">
         <div
           style={{
             containerType: 'inline-size',
-            width: 'min(90vw, calc((100vh - 220px) * 1.3125), 820px)',
+            width: 'min(90vw, calc((100vh - 205px) * 1.7575), 1260px)',
           }}
-          className="relative aspect-[840/640] mx-auto"
+          className="relative aspect-[1160/660] mx-auto"
         >
           {/* Conduit Circuit Tracks */}
           <svg
-            viewBox="0 0 840 640"
+            viewBox="0 0 1160 660"
             className="absolute inset-0 w-full h-full pointer-events-none"
             fill="none"
           >
@@ -455,14 +419,14 @@ const NavNodeTreeModal = ({ isOpen, onClose, onExitComplete }) => {
                   <path
                     d={pos.conduit}
                     stroke="#2a1518"
-                    strokeWidth="13"
+                    strokeWidth="18"
                     strokeLinecap="square"
                     strokeLinejoin="miter"
                     className="nav-conduit-path"
                   />
                   <path
                     d={pos.conduit}
-                    stroke={isHighlighted ? '#ff5a43' : 'rgba(255, 90, 67, 0.4)'}
+                    stroke={isHighlighted ? '#ff5a43' : 'rgba(255, 90, 67, 0.45)'}
                     strokeWidth={isHighlighted ? '3.5' : '1.75'}
                     strokeLinecap="square"
                     strokeLinejoin="miter"
@@ -475,7 +439,7 @@ const NavNodeTreeModal = ({ isOpen, onClose, onExitComplete }) => {
 
           {/* Center Split Diamond Hub */}
           <div
-            style={{ width: '17cqw', height: '17cqw' }}
+            style={{ width: '13.8cqw', height: '13.8cqw' }}
             className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-20"
           >
             <Link
@@ -483,22 +447,22 @@ const NavNodeTreeModal = ({ isOpen, onClose, onExitComplete }) => {
               smooth={true}
               duration={450}
               onClick={onClose}
-              className="nav-tree-center group block w-full h-full cursor-pointer"
+              className="nav-tree-center group block w-full h-full cursor-pointer outline-none focus:outline-none focus-visible:outline-none"
             >
               <div className="w-full h-full rotate-45 border-2 border-[#ff5a43]/70 group-hover:border-[#ff5a43] bg-[#0e1419] group-hover:bg-[#ff5a43] transition-all duration-300 flex items-center justify-center relative overflow-hidden shadow-[0_0_24px_rgba(255,90,67,0.16)]">
-                <div className="absolute inset-x-0 top-1/2 h-[1px] -translate-y-1/2 bg-[#ff5a43]/35 group-hover:bg-[#140909]/30" />
+                <div className="absolute inset-y-0 left-1/2 w-[1px] -translate-x-1/2 -rotate-45 scale-150 bg-[#ff5a43]/35 group-hover:bg-[#140909]/30" />
                 <div className="-rotate-45 flex flex-col items-center justify-center text-center gap-0.5 text-white group-hover:text-[#140909] transition-colors">
                   <span
-                    style={{ fontSize: 'clamp(11px, 1.45cqw, 16px)' }}
-                    className="font-black tracking-[0.2em] uppercase leading-none"
+                    style={{ fontSize: 'clamp(10px, 1.25cqw, 16px)' }}
+                    className="font-black tracking-[0.16em] uppercase leading-none"
                   >
                     SUDIP.DEV
                   </span>
                   <span
-                    style={{ fontSize: 'clamp(7px, 0.9cqw, 10px)' }}
-                    className="font-mono tracking-[0.2em] text-[#ff5a43] group-hover:text-[#140909] font-bold uppercase mt-1"
+                    style={{ fontSize: 'clamp(7px, 0.85cqw, 11px)' }}
+                    className="font-mono tracking-[0.18em] text-[#ff5a43] group-hover:text-[#140909] font-bold uppercase mt-1"
                   >
-                    NAV // 06
+                    NAV_HUB
                   </span>
                 </div>
               </div>
@@ -506,7 +470,7 @@ const NavNodeTreeModal = ({ isOpen, onClose, onExitComplete }) => {
           </div>
 
           {/* 6 Radial Hex Navigation Cells */}
-          {sectionsList.map((section, idx) => {
+          {sectionsList.map((section) => {
             const pos = NAV_POSITIONS[section];
             if (!pos) return null;
             return (
@@ -517,7 +481,6 @@ const NavNodeTreeModal = ({ isOpen, onClose, onExitComplete }) => {
               >
                 <NavHexNode
                   section={section}
-                  index={idx}
                   isHovered={hoveredSection === section}
                   onHover={setHoveredSection}
                   onLeave={() => setHoveredSection(null)}
@@ -531,7 +494,7 @@ const NavNodeTreeModal = ({ isOpen, onClose, onExitComplete }) => {
 
       {/* Mobile Compact Hex Grid (< md) */}
       <div className="grid grid-cols-2 gap-3 md:hidden my-6 relative z-20">
-        {sectionsList.map((section, idx) => (
+        {sectionsList.map((section) => (
           <Link
             key={section}
             to={section}
@@ -541,23 +504,11 @@ const NavNodeTreeModal = ({ isOpen, onClose, onExitComplete }) => {
             duration={500}
             activeClass="!border-[#ff5a43] !bg-[#1c1013]"
             onClick={onClose}
-            className="nav-mobile-card p-3.5 border border-[#ff5a43]/35 bg-[#0f1419]/95 hover:border-[#ff5a43] transition-colors flex flex-col items-center justify-center gap-1.5 cursor-pointer"
+            className="nav-mobile-card py-4 px-3 border border-[#ff5a43]/35 bg-[#0f1419]/95 hover:border-[#ff5a43] transition-colors flex flex-col items-center justify-center gap-2 cursor-pointer"
           >
-            <div className="flex items-center gap-1.5">
-              <Icon icon={sectionIcons[section]} width="16" className="text-[#ff5a43]" />
-              <span className="text-[11px] font-extrabold tracking-widest uppercase text-white">
-                {section}
-              </span>
-            </div>
-            <ModularDigits
-              value={idx + 1}
-              digitColor="#f2ece9"
-              shardColor="#ff5a43"
-              blendMode="normal"
-              className="w-[58px] h-[33px]"
-            />
-            <span className="text-[8px] font-mono tracking-wider text-[#ff5a43]/70 uppercase">
-              {SECTION_SUBLABELS[section] || 'NODE'}
+            <Icon icon={sectionIcons[section]} width="22" className="text-[#ff5a43]" />
+            <span className="text-xs font-extrabold tracking-widest uppercase text-white">
+              {section}
             </span>
           </Link>
         ))}
