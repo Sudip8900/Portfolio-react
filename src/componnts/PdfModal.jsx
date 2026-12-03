@@ -1,21 +1,83 @@
-import React, { useEffect } from 'react';
+import React, { useCallback, useEffect, useRef } from 'react';
 import { Icon } from '@iconify/react';
+import gsap from 'gsap';
 
 const PdfModal = ({ pdfUrl, onClose }) => {
+    const backdropRef = useRef(null);
+    const modalRef = useRef(null);
+    const isClosingRef = useRef(false);
+
+    const handleClose = useCallback(() => {
+        if (isClosingRef.current) return;
+        isClosingRef.current = true;
+
+        if (!backdropRef.current || !modalRef.current) {
+            onClose();
+            return;
+        }
+
+        const tl = gsap.timeline({
+            onComplete: () => {
+                isClosingRef.current = false;
+                onClose();
+            },
+        });
+        tl.to(modalRef.current, {
+            opacity: 0,
+            scale: 0.93,
+            y: 16,
+            duration: 0.2,
+            ease: 'power2.in',
+        }).to(
+            backdropRef.current,
+            {
+                opacity: 0,
+                duration: 0.18,
+                ease: 'power2.out',
+            },
+            '-=0.1'
+        );
+    }, [onClose]);
+
     useEffect(() => {
+        if (!pdfUrl) return;
+        isClosingRef.current = false;
+
         const handleKeyDown = (e) => {
             if (e.key === 'Escape') {
-                onClose();
+                handleClose();
             }
         };
         window.addEventListener('keydown', handleKeyDown);
         // Lock body scroll while modal is open
         document.body.style.overflow = 'hidden';
+
+        if (backdropRef.current && modalRef.current) {
+            gsap.fromTo(
+                backdropRef.current,
+                { opacity: 0 },
+                { opacity: 1, duration: 0.24, ease: 'power2.out' }
+            );
+            gsap.fromTo(
+                modalRef.current,
+                { opacity: 0, scale: 0.92, y: 20, clipPath: 'inset(0 0 12% 0)' },
+                {
+                    opacity: 1,
+                    scale: 1,
+                    y: 0,
+                    clipPath: 'inset(0 0 0% 0)',
+                    duration: 0.36,
+                    ease: 'back.out(1.3)',
+                    clearProps: 'clipPath',
+                }
+            );
+        }
+
         return () => {
             window.removeEventListener('keydown', handleKeyDown);
             document.body.style.overflow = 'unset';
         };
-    }, [onClose]);
+    }, [pdfUrl, handleClose]);
 
     if (!pdfUrl) return null;
 
@@ -24,10 +86,12 @@ const PdfModal = ({ pdfUrl, onClose }) => {
 
     return (
         <div
-            className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/80 backdrop-blur-md p-2 sm:p-4 md:p-8 animate-fadeIn"
-            onClick={onClose}
+            ref={backdropRef}
+            className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/80 backdrop-blur-md p-2 sm:p-4 md:p-8"
+            onClick={handleClose}
         >
             <div
+                ref={modalRef}
                 className="w-full max-w-6xl h-[94vh] sm:h-[90vh] border-2 border-orange-600/40 bg-[#111111] flex flex-col relative shadow-2xl overflow-hidden"
                 onClick={(e) => e.stopPropagation()}
             >
@@ -64,7 +128,7 @@ const PdfModal = ({ pdfUrl, onClose }) => {
 
                         {/* Close Button */}
                         <button
-                            onClick={onClose}
+                            onClick={handleClose}
                             className="text-[10px] sm:text-xs border border-white/20 bg-[#222222] text-[#eae8e4] px-2.5 sm:px-3 py-1.5 uppercase tracking-wider font-bold hover:bg-orange-600 hover:border-orange-600 hover:text-white transition-all cursor-pointer flex items-center gap-1"
                             title="Close preview"
                         >

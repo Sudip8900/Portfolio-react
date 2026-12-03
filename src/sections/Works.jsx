@@ -7,6 +7,8 @@ import { Icon } from '@iconify/react';
 import Magnetic from '../componnts/Magnetic.jsx';
 import InteractiveCard from '../componnts/InteractiveCard.jsx';
 import PdfModal from '../componnts/PdfModal.jsx';
+import WorksNodeTree from '../componnts/WorksNodeTree.jsx';
+import { SchematicScrollBox, SchematicItem } from '../componnts/SchematicList.jsx';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -97,9 +99,16 @@ const Works = () => {
     const [hoveredProject, setHoveredProject] = useState(null);
     const [displayProject, setDisplayProject] = useState(null);
     const [selectedCategory, setSelectedCategory] = useState("All");
+    const [selectedCell, setSelectedCell] = useState(null);
+    const [renderedCell, setRenderedCell] = useState(null);
     const [previewPdf, setPreviewPdf] = useState(null);
     const floatingRef = useRef(null);
+    const floatingCardRef = useRef(null);
     const floatingDescriptionRef = useRef(null);
+    const lastPointerRef = useRef({ x: 0, y: 0 });
+    const isPreviewOpenRef = useRef(false);
+    const drawerRef = useRef(null);
+    const drawerContentRef = useRef(null);
 
     const categories = ["All", ...new Set(CodingProjects.map(p => p.category).filter(Boolean))];
     const filteredCodingProjects = CodingProjects.filter(p => selectedCategory === "All" || p.category === selectedCategory);
@@ -109,10 +118,40 @@ const Works = () => {
     const subRef = useRef(null);
     const subRef2 = useRef(null);
     const dashboardRef = useRef(null);
-    const countRefs = useRef({});
+    const [animatedCounts, setAnimatedCounts] = useState({
+        blender: 0,
+        unreal: 0,
+        coding: 0,
+        vlsi: 0,
+        total: 0,
+    });
 
     const total = BlenderProjects.length + UnrealProjects.length + CodingProjects.length + VLSIProjects.length;
-    const counts = [BlenderProjects.length, UnrealProjects.length, CodingProjects.length, VLSIProjects.length, total];
+
+    const handleSelectCell = (cellId) => {
+        setSelectedCell((prev) => {
+            const next = prev === cellId ? null : cellId;
+            if (next) setRenderedCell(next);
+            return next;
+        });
+    };
+
+    // Smoothly animate drawer contents when opening or switching cells
+    useEffect(() => {
+        if (!selectedCell) return;
+        if (drawerContentRef.current) {
+            gsap.fromTo(
+                drawerContentRef.current,
+                { opacity: 0, y: 12 },
+                { opacity: 1, y: 0, duration: 0.45, ease: 'power3.out', overwrite: 'auto' }
+            );
+        }
+        if (window.innerWidth < 1024 && drawerRef.current) {
+            setTimeout(() => {
+                drawerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }, 180);
+        }
+    }, [selectedCell]);
 
     const getProjectMetadata = (project) => {
         if (!project) return { typeStr: "UNKNOWN", dateStr: "N/A" };
@@ -213,38 +252,39 @@ const Works = () => {
         return () => clearTimeout(timer);
     }, []);
 
+    const getPreviewCoords = (clientX, clientY) => {
+        const cardWidth = floatingRef.current?.offsetWidth || 480;
+        const cardHeight = floatingRef.current?.offsetHeight || 580;
+        const viewportWidth = window.innerWidth;
+        const viewportHeight = window.innerHeight;
+
+        let targetX = clientX + 20;
+        let targetY = clientY + 20;
+
+        if (targetX + cardWidth > viewportWidth) {
+            targetX = clientX - cardWidth - 20;
+        }
+        if (targetY + cardHeight > viewportHeight) {
+            targetY = clientY - cardHeight - 20;
+        }
+        if (targetX < 10) targetX = 10;
+        if (targetY < 10) targetY = 10;
+
+        return { targetX, targetY };
+    };
+
     // Track mouse position and update floating preview coordinates
     useEffect(() => {
         const handleMouseMove = (e) => {
-            if (!floatingRef.current) return;
+            lastPointerRef.current = { x: e.clientX, y: e.clientY };
+            if (!floatingRef.current || !isPreviewOpenRef.current) return;
 
-            const cardWidth = 580;
-            const cardHeight = floatingRef.current.offsetHeight || 600;
-
-            const viewportWidth = window.innerWidth;
-            const viewportHeight = window.innerHeight;
-
-            let targetX = e.clientX + 20;
-            let targetY = e.clientY + 20;
-
-            // Flip X position if card goes off right edge
-            if (targetX + cardWidth > viewportWidth) {
-                targetX = e.clientX - cardWidth - 20;
-            }
-
-            // Flip Y position if card goes off bottom edge
-            if (targetY + cardHeight > viewportHeight) {
-                targetY = e.clientY - cardHeight - 20;
-            }
-
-            // Stay within viewport left and top padding bounds
-            if (targetX < 10) targetX = 10;
-            if (targetY < 10) targetY = 10;
+            const { targetX, targetY } = getPreviewCoords(e.clientX, e.clientY);
 
             gsap.to(floatingRef.current, {
                 x: targetX,
                 y: targetY,
-                duration: 0.1,
+                duration: 0.12,
                 ease: "power2.out",
                 overwrite: "auto"
             });
@@ -256,39 +296,83 @@ const Works = () => {
         };
     }, []);
 
-    // Animate floating preview appearance when hoveredProject changes
+    // Handle opening and closing the floating preview card
     useEffect(() => {
-        if (!floatingRef.current) return;
-
-        // Kill any existing animations on the floating preview card to prevent conflict
-        gsap.killTweensOf(floatingRef.current);
-
         if (hoveredProject) {
+            if (!isPreviewOpenRef.current && floatingRef.current) {
+                const { targetX, targetY } = getPreviewCoords(
+                    lastPointerRef.current.x,
+                    lastPointerRef.current.y
+                );
+                gsap.set(floatingRef.current, { x: targetX, y: targetY });
+            }
+            isPreviewOpenRef.current = true;
             setDisplayProject(hoveredProject);
-            gsap.to(floatingRef.current, {
-                opacity: 1,
-                scale: 1,
-                duration: 0.3,
-                ease: "power3.out",
-                display: "block",
-                overwrite: "auto"
-            });
-        } else {
-            gsap.to(floatingRef.current, {
-                opacity: 0,
-                scale: 0.95,
-                duration: 0.2,
-                ease: "power2.inOut",
-                overwrite: "auto",
-                onComplete: () => {
-                    if (floatingRef.current) {
-                        floatingRef.current.style.display = "none";
-                    }
+            return;
+        }
+
+        isPreviewOpenRef.current = false;
+        if (!floatingCardRef.current) {
+            setDisplayProject(null);
+            return;
+        }
+
+        gsap.killTweensOf(floatingCardRef.current);
+        gsap.to(floatingCardRef.current, {
+            opacity: 0,
+            scale: 0.9,
+            y: 10,
+            duration: 0.2,
+            ease: "power2.in",
+            overwrite: "auto",
+            onComplete: () => {
+                if (!isPreviewOpenRef.current) {
                     setDisplayProject(null);
                 }
-            });
-        }
+            }
+        });
     }, [hoveredProject]);
+
+    // Pop-up HUD entrance animation whenever displayProject opens or switches
+    useEffect(() => {
+        if (!displayProject || !floatingCardRef.current) return;
+
+        const ctx = gsap.context(() => {
+            const tl = gsap.timeline();
+            tl.fromTo(
+                floatingCardRef.current,
+                {
+                    opacity: 0,
+                    scale: 0.88,
+                    y: 16,
+                    clipPath: 'inset(0 0 18% 0)',
+                },
+                {
+                    opacity: 1,
+                    scale: 1,
+                    y: 0,
+                    clipPath: 'inset(0 0 0% 0)',
+                    duration: 0.36,
+                    ease: 'back.out(1.45)',
+                    clearProps: 'clipPath',
+                }
+            )
+                .fromTo(
+                    '.preview-pop-bar',
+                    { scaleX: 0, transformOrigin: 'left center' },
+                    { scaleX: 1, duration: 0.28, ease: 'power3.out' },
+                    0.06
+                )
+                .fromTo(
+                    '.preview-pop-item',
+                    { opacity: 0, y: 8 },
+                    { opacity: 1, y: 0, duration: 0.24, stagger: 0.03, ease: 'power2.out' },
+                    0.1
+                );
+        }, floatingCardRef);
+
+        return () => ctx.revert();
+    }, [displayProject]);
 
     // Track category switch animations for coding list
     useEffect(() => {
@@ -420,16 +504,16 @@ const Works = () => {
             total: total
         };
         keys.forEach(key => {
-            const el = countRefs.current[key];
-            if (!el) return;
+            if (!dashboardRef.current) return;
             const obj = { val: 0 };
             gsap.to(obj, {
                 val: values[key],
                 duration: 2,
                 ease: 'power2.out',
-                scrollTrigger: { trigger: el, start: 'top 90%' },
+                scrollTrigger: { trigger: dashboardRef.current, start: 'top 85%' },
                 onUpdate: () => {
-                    el.textContent = String(Math.round(obj.val)).padStart(2, '0');
+                    const rounded = Math.round(obj.val);
+                    setAnimatedCounts(prev => (prev[key] === rounded ? prev : { ...prev, [key]: rounded }));
                 },
             });
         });
@@ -496,390 +580,395 @@ const Works = () => {
                 <p>// VLSI design.</p>
             </div>
 
-            {/* ══════════ PORTFOLIO DASHBOARD CONTAINER ══════════ */}
-            <div className="px-5 md:px-10 mt-10">
-                <div
-                    ref={dashboardRef}
-                    className="grid grid-cols-1 lg:grid-cols-12 gap-0 bg-transparent relative overflow-hidden"
-                >
+            {/* ══════════ CYBERPUNK RADIAL NODE TREE + RIGHT SCROLL WINDOW ══════════ */}
+            {(() => {
+                const archiveNodes = [
+                    {
+                        id: 'all',
+                        title: 'ALL WORKS',
+                        archiveTitle: 'ALL_ARCHIVES_DB',
+                        sublabel: 'FULL INDEX',
+                        description: 'Complete catalog spanning 3D modeling, Unreal Engine gameplay, software tools, and VLSI circuit design.',
+                        count: animatedCounts.total,
+                        actualCount: total,
+                        icon: 'mdi:database-outline',
+                        iconClass: 'text-[#111111]',
+                    },
+                    {
+                        id: 'blender',
+                        title: 'BLENDER',
+                        archiveTitle: 'BLENDER ARCHIVE',
+                        sublabel: '3D ASSETS',
+                        description: 'Hard-surface models, stylized scenes, and realistic product renders crafted in Blender.',
+                        count: animatedCounts.blender,
+                        actualCount: BlenderProjects.length,
+                        icon: 'logos:blender',
+                    },
+                    {
+                        id: 'unreal',
+                        title: 'UNREAL',
+                        archiveTitle: 'UNREAL ARCHIVE',
+                        sublabel: 'ACTIVE BUILDS',
+                        description: 'Modular gameplay mechanics, AI behavior trees, combat systems, and level optimizations in UE5.',
+                        count: animatedCounts.unreal,
+                        actualCount: UnrealProjects.length,
+                        icon: 'devicon:unrealengine',
+                        iconClass: 'text-[#111111]',
+                    },
+                    {
+                        id: 'coding',
+                        title: 'CODING',
+                        archiveTitle: 'CODING ARCHIVE',
+                        sublabel: 'SOFT INDEX',
+                        description: 'Python visualization tools, C++ terminal applications, and custom engineering software.',
+                        count: animatedCounts.coding,
+                        actualCount: CodingProjects.length,
+                        icon: 'mdi:code-braces',
+                        iconClass: 'text-[#111111]',
+                    },
+                    {
+                        id: 'vlsi',
+                        title: 'VLSI',
+                        archiveTitle: 'VLSI ARCHIVE',
+                        sublabel: 'FAB INDEX',
+                        description: '90nm CMOS circuit designs, schematic verification, and microelectronic layout studies.',
+                        count: animatedCounts.vlsi,
+                        actualCount: VLSIProjects.length,
+                        icon: 'mdi:chip',
+                        iconClass: 'text-[#111111]',
+                    },
+                ];
 
-                    {/* ================= LEFT COLUMN (Stats + Unreal) ================= */}
-                    <div className="col-span-1 lg:col-span-5 border-b lg:border-b-0 lg:border-r border-[#cfccb8] flex flex-col">
+                const isDrawerOpen = Boolean(selectedCell);
+                const activeMeta = archiveNodes.find((n) => n.id === renderedCell) || null;
 
-                        {/* STATS OVERVIEW PANEL (Top-Left) */}
-                        <div className="lg:h-[600px] border-b border-[#cfccb8] p-10 bg-transparent select-none flex flex-col justify-between gap-12">
-                            <div className="flex items-center gap-2 text-sm   tracking-[0.25em] text-neutral-400 uppercase font-bold">
-                                <span className="w-2 h-2 bg-orange-600 rounded-full animate-pulse" />
-                                SYS.STAT_OVERVIEW
+                const getProjectsForCell = (cellId) => {
+                    if (cellId === 'blender') {
+                        return BlenderProjects.map((p, idx) => ({
+                            ...p,
+                            type: 'blender',
+                            tag: `OBJ_${String(idx + 1).padStart(2, '0')}`,
+                            url: p.link,
+                        }));
+                    }
+                    if (cellId === 'unreal') {
+                        return UnrealProjects.map((p, idx) => ({
+                            ...p,
+                            type: 'unreal',
+                            tag: `SIM_${String(idx + 1).padStart(2, '0')}`,
+                            url: p.Link,
+                        }));
+                    }
+                    if (cellId === 'coding') {
+                        return filteredCodingProjects.map((p, idx) => ({
+                            ...p,
+                            type: 'coding',
+                            tag: `DEV_${String(idx + 1).padStart(2, '0')}`,
+                            url: p.Link,
+                        }));
+                    }
+                    if (cellId === 'vlsi') {
+                        return VLSIProjects.map((p, idx) => ({
+                            ...p,
+                            type: 'vlsi',
+                            tag: `FAB_${String(idx + 1).padStart(2, '0')}`,
+                            badge: 'VLSI',
+                            url: p.Link || p.link,
+                        }));
+                    }
+                    if (cellId === 'all') {
+                        return [
+                            ...BlenderProjects.map((p, idx) => ({
+                                ...p,
+                                type: 'blender',
+                                tag: `OBJ_${String(idx + 1).padStart(2, '0')}`,
+                                badge: '3D',
+                                url: p.link,
+                            })),
+                            ...UnrealProjects.map((p, idx) => ({
+                                ...p,
+                                type: 'unreal',
+                                tag: `SIM_${String(idx + 1).padStart(2, '0')}`,
+                                badge: 'UE5',
+                                url: p.Link,
+                            })),
+                            ...CodingProjects.map((p, idx) => ({
+                                ...p,
+                                type: 'coding',
+                                tag: `DEV_${String(idx + 1).padStart(2, '0')}`,
+                                badge: p.category || 'CODE',
+                                url: p.Link,
+                            })),
+                            ...VLSIProjects.map((p, idx) => ({
+                                ...p,
+                                type: 'vlsi',
+                                tag: `FAB_${String(idx + 1).padStart(2, '0')}`,
+                                badge: 'VLSI',
+                                url: p.Link || p.link,
+                            })),
+                        ];
+                    }
+                    return [];
+                };
+
+                const activeList = getProjectsForCell(renderedCell);
+
+                return (
+                    <div className="px-4 sm:px-6 md:px-10 mt-10 relative z-10">
+                        <div
+                            ref={dashboardRef}
+                            className={`border border-[#cfccb8] bg-[#eae8e4]/60 p-4 sm:p-6 md:p-8 flex flex-col lg:flex-row items-stretch justify-center transition-[gap] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                                isDrawerOpen ? 'lg:gap-6' : 'lg:gap-0'
+                            } relative overflow-hidden`}
+                        >
+                            {/* Radial Node Tree (smoothly resizes via container queries as drawer opens/closes) */}
+                            <div className="flex-1 min-w-0 flex items-center justify-center transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]">
+                                <WorksNodeTree
+                                    nodes={archiveNodes}
+                                    activeId={selectedCell}
+                                    totalCount={animatedCounts.total}
+                                    onSelect={handleSelectCell}
+                                />
                             </div>
 
-                            <div className="flex flex-col gap-8">
-                                {/* Blender Stat */}
-                                <div className="flex justify-between items-center">
-                                    <div className="flex flex-col">
-                                        <div className="flex items-center gap-2 text-sm   text-neutral-500 uppercase tracking-widest">
-                                            <span>DB.BLENDER</span>
-                                            <Icon icon="logos:blender" width="18" />
-                                        </div>
-                                        <span className="text-[11px]   text-neutral-400 uppercase tracking-widest font-semibold mt-1">3D ASSETS</span>
-                                    </div>
-                                    <div className="text-6xl font-bold text-[#111111]" ref={el => countRefs.current.blender = el}>
-                                        00
-                                    </div>
-                                </div>
+                            {/* Right-Hand Smoothly Sliding Scroll Window */}
+                            <div
+                                ref={drawerRef}
+                                aria-hidden={!isDrawerOpen}
+                                className={`grid transition-[grid-template-rows,opacity,margin,width,transform] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] lg:block lg:shrink-0 lg:overflow-hidden ${
+                                    isDrawerOpen
+                                        ? 'grid-rows-[1fr] opacity-100 mt-6 lg:mt-0 lg:w-[400px] xl:w-[460px] lg:translate-x-0 pointer-events-auto'
+                                        : 'grid-rows-[0fr] opacity-0 mt-0 lg:w-0 lg:translate-x-6 pointer-events-none'
+                                }`}
+                            >
+                                <div className="min-h-0 overflow-hidden">
+                                    {activeMeta && (
+                                        <div className="w-full lg:w-[400px] xl:w-[460px] h-[540px] lg:h-[680px] xl:h-[720px] border border-[#111111]/80 bg-[#f4f2ee]/95 shadow-xl flex flex-col overflow-hidden relative">
+                                            {/* Top Orange Accent Bar */}
+                                            <div className="h-[3px] w-full bg-orange-600 shrink-0" />
 
-                                {/* Unreal Stat */}
-                                <div className="flex justify-between items-center">
-                                    <div className="flex flex-col">
-                                        <div className="flex items-center gap-2 text-sm   text-neutral-500 uppercase tracking-widest">
-                                            <span>DB.UNREAL</span>
-                                            <Icon icon="devicon:unrealengine" width="18" />
-                                        </div>
-                                        <span className="text-[11px]   text-neutral-400 uppercase tracking-widest font-semibold mt-1">ACTIVE BUILDS</span>
-                                    </div>
-                                    <div className="text-6xl font-bold text-[#111111]" ref={el => countRefs.current.unreal = el}>
-                                        00
-                                    </div>
-                                </div>
-
-                                {/* Coding Stat */}
-                                <div className="flex justify-between items-center">
-                                    <div className="flex flex-col">
-                                        <div className="flex items-center gap-2 text-sm   text-neutral-500 uppercase tracking-widest">
-                                            <span>DB.CODING</span>
-                                            <Icon icon="mdi:code-braces" width="18" className="text-neutral-400" />
-                                        </div>
-                                        <span className="text-[11px]   text-neutral-400 uppercase tracking-widest font-semibold mt-1">SOFT INDEX</span>
-                                    </div>
-                                    <div className="text-6xl font-bold text-[#111111]" ref={el => countRefs.current.coding = el}>
-                                        00
-                                    </div>
-                                </div>
-
-                                {/* VLSI Stat */}
-                                <div className="flex justify-between items-center">
-                                    <div className="flex flex-col">
-                                        <div className="flex items-center gap-2 text-sm   text-neutral-500 uppercase tracking-widest">
-                                            <span>DB.VLSI</span>
-                                            <Icon icon="mdi:chip" width="18" className="text-neutral-400" />
-                                        </div>
-                                        <span className="text-[11px]   text-neutral-400 uppercase tracking-widest font-semibold mt-1">FAB INDEX</span>
-                                    </div>
-                                    <div className="text-6xl font-bold text-[#111111]" ref={el => countRefs.current.vlsi = el}>
-                                        00
-                                    </div>
-                                </div>
-
-                                {/* Total Stat */}
-                                <div className="pt-6 border-t border-[#cfccb8]/40 flex justify-between items-center">
-                                    <div className="flex flex-col">
-                                        <div className="flex items-center gap-2 text-sm   text-neutral-500 uppercase tracking-widest">
-                                            <span>TOTAL_DB</span>
-                                            <Icon icon="mdi:database-outline" width="18" className="text-neutral-400" />
-                                        </div>
-                                        <span className="text-[11px]   text-neutral-400 uppercase tracking-widest font-semibold mt-1">PROJECTS INDEX</span>
-                                    </div>
-                                    <div className="text-6xl font-bold text-[#111111]" ref={el => countRefs.current.total = el}>
-                                        00
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* UNREAL DATABASE PANEL (Bottom-Left) */}
-                        <div className="lg:h-[600px] p-10 flex flex-col bg-transparent overflow-hidden justify-between border-b lg:border-b-0 border-[#cfccb8]">
-                            <div className="flex flex-col h-full overflow-hidden">
-                                <div className="flex justify-between items-center pb-3 border-b border-[#cfccb8]/60 mb-6 select-none">
-                                    <h3 className="font-bold text-[#111111] text-[10px] md:text-xs tracking-[0.2em] uppercase">
-                                        UNREAL ARCHIVE
-                                    </h3>
-                                </div>
-
-                                <div className="flex-1 overflow-y-auto pr-2 flex flex-col scrollbar-thin scroll-container">
-                                    {UnrealProjects.map((project, index) => {
-                                        const isActive = activeProject && activeProject.type === 'unreal' && activeProject.name === project.name;
-                                        const tagStr = `SIM_${String(index + 1).padStart(2, '0')}`;
-                                        return (
-                                            <div
-                                                key={index}
-                                                className={`pl-4 pr-2 py-5 border-l-2 transition-all duration-300 cursor-pointer group flex justify-between items-center relative ${isActive ? 'border-l-orange-600 bg-[#fafafa]/45 text-orange-600 font-bold' : 'border-l-transparent hover:bg-[#fafafa]/25'}`}
-                                                onMouseEnter={() => handleProjectHover({ type: 'unreal', ...project })}
-                                                onMouseLeave={handleProjectLeave}
-                                                onClick={() => {
-                                                    if (project.Link) {
-                                                        window.open(project.Link, '_blank', 'noopener,noreferrer');
-                                                    }
-                                                }}
-                                            >
-                                                <div className="flex flex-col pl-2">
-                                                    <span className="text-[9px] text-neutral-400 tracking-wider mb-1 block uppercase">
-                                                        {tagStr}
-                                                    </span>
-                                                    <span className={`text-xs md:text-sm tracking-wider uppercase transition-colors duration-300 ${isActive ? 'text-orange-600' : 'text-[#111111] group-hover:text-orange-600'}`}>
-                                                        {project.name}
-                                                    </span>
-                                                </div>
-                                                <span
-                                                    className={`pr-2 transition-all duration-300 ${isActive ? 'opacity-100 scale-105' : 'opacity-0 group-hover:opacity-100'}`}
-                                                >
-                                                    <Icon icon="ion:arrow-up-right-box-outline" className="text-orange-600" width="16" height="16" />
-                                                </span>
-                                            </div>
-                                        );
-                                    })}
-                                </div>
-                            </div>
-                        </div>
-
-                    </div>
-
-                    {/* ================= MIDDLE COLUMN (Blender + Coding/VLSI) ================= */}
-                    <div className="col-span-1 lg:col-span-7 border-b lg:border-b-0 border-[#cfccb8] flex flex-col">
-
-                        {/* BLENDER PROJECTS LIST PANEL (Top-Middle) */}
-                        <div className="lg:h-[600px] border-b border-[#cfccb8] p-10 flex flex-col overflow-hidden bg-transparent">
-                            <div className="flex flex-col h-full overflow-hidden">
-                                <div className="flex justify-between items-center pb-3 border-b border-[#cfccb8]/60 mb-6 select-none">
-                                    <h3 className="font-bold text-[#111111] text-[10px] md:text-xs tracking-[0.2em] uppercase">
-                                        BLENDER ARCHIVE
-                                    </h3>
-                                </div>
-
-                                <div className="flex-1 overflow-y-auto pr-2 flex flex-col scrollbar-thin scroll-container">
-                                    {BlenderProjects.map((project, index) => {
-                                        const isActive = activeProject && activeProject.type === 'blender' && activeProject.name === project.name;
-                                        const tagStr = `OBJ_${String(index + 1).padStart(2, '0')}`;
-                                        return (
-                                            <div
-                                                key={index}
-                                                className={`pl-4 pr-2 py-5 border-l-2 transition-all duration-300 cursor-pointer group flex justify-between items-center relative ${isActive ? 'border-l-orange-600 bg-[#fafafa]/45 text-orange-600 font-bold' : 'border-l-transparent hover:bg-[#fafafa]/25'}`}
-                                                onMouseEnter={() => handleProjectHover({ type: 'blender', ...project })}
-                                                onMouseLeave={handleProjectLeave}
-                                                onClick={() => {
-                                                    if (project.link) {
-                                                        window.open(project.link, '_blank', 'noopener,noreferrer');
-                                                    }
-                                                }}
-                                            >
-                                                <div className="flex flex-col pl-2">
-                                                    <span className="text-[9px] text-neutral-400 tracking-wider mb-1 block uppercase">
-                                                        {tagStr}
-                                                    </span>
-                                                    <span className={`text-xs md:text-sm tracking-wider uppercase transition-colors duration-300 ${isActive ? 'text-orange-600' : 'text-[#111111] group-hover:text-orange-600'}`}>
-                                                        {project.name}
-                                                    </span>
-                                                </div>
-                                                <span
-                                                    className={`pr-2 transition-all duration-300 ${isActive ? 'opacity-100 scale-105' : 'opacity-0 group-hover:opacity-100'}`}
-                                                >
-                                                    <Icon icon="ion:arrow-up-right-box-outline" className="text-orange-600" width="16" height="16" />
-                                                </span>
-                                            </div>
-                                        );
-                                    })}
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* BOTTOM ROW (Coding + VLSI Split Flex Layout) */}
-                        <div className="lg:h-[600px] flex flex-col lg:flex-row gap-0 overflow-hidden bg-transparent">
-
-                            {/* CODING DATABASE PANEL */}
-                            <div className="w-full lg:w-1/2 border-b lg:border-b-0 lg:border-r border-[#cfccb8] p-10 h-full flex flex-col justify-between overflow-hidden bg-transparent">
-                                <div className="flex flex-col h-full overflow-hidden">
-                                    <div className="flex justify-between items-center pb-3 border-b border-[#cfccb8]/60 select-none">
-                                        <h3 className="font-bold text-[#111111] text-[10px] md:text-xs tracking-[0.2em] uppercase">
-                                            CODING ARCHIVE
-                                        </h3>
-                                    </div>
-
-                                    {/* Dynamic Category Tabs */}
-                                    <div className="flex gap-2 my-4 select-none">
-                                        {categories.map((category) => (
-                                            <button
-                                                key={category}
-                                                onClick={() => setSelectedCategory(category)}
-                                                className={`px-3 py-1 text-[10px] tracking-widest uppercase border transition-all duration-300 cursor-pointer ${selectedCategory === category
-                                                    ? "border-orange-600 bg-orange-600/10 text-orange-600 font-bold"
-                                                    : "border-[#cfccb8] bg-transparent text-neutral-400 hover:text-[#111111] hover:border-[#111111]"
-                                                    }`}
-                                            >
-                                                {category}
-                                            </button>
-                                        ))}
-                                    </div>
-
-                                    <div className="flex-1 overflow-y-auto pr-2 flex flex-col scrollbar-thin scroll-container">
-                                        {filteredCodingProjects.map((project, index) => {
-                                            const isActive = activeProject && activeProject.type === 'coding' && activeProject.name === project.name;
-                                            const tagStr = `DEV_${String(index + 1).padStart(2, '0')}`;
-                                            return (
-                                                <div
-                                                    key={project.id}
-                                                    className={`gsap-coding-row pl-4 pr-2 py-5 border-l-2 transition-all duration-300 cursor-pointer group flex justify-between items-center relative ${isActive ? 'border-l-orange-600 bg-[#f4f2ee]/45 text-orange-600 font-bold' : 'border-l-transparent hover:bg-[#f4f2ee]/25'}`}
-                                                    onMouseEnter={() => handleProjectHover({ type: 'coding', ...project })}
-                                                    onMouseLeave={handleProjectLeave}
-                                                    onClick={() => {
-                                                        if (project.Link) {
-                                                            window.open(project.Link, '_blank', 'noopener,noreferrer');
-                                                        }
-                                                    }}
-                                                >
-                                                    <div className="flex flex-col pl-2">
-                                                        <span className="text-[9px] text-neutral-400 tracking-wider mb-1 block uppercase">
-                                                            {tagStr}
-                                                        </span>
-                                                        <span className={`text-xs md:text-sm tracking-wider uppercase transition-colors duration-300 ${isActive ? 'text-orange-600' : 'text-[#111111] group-hover:text-orange-600'}`}>
-                                                            {project.name}
-                                                        </span>
-                                                    </div>
-                                                    <span
-                                                        className={`pr-2 transition-all duration-300 ${isActive ? 'opacity-100 scale-105' : 'opacity-0 group-hover:opacity-100'}`}
-                                                    >
-                                                        <Icon icon="ion:arrow-up-right-box-outline" className="text-orange-600" width="16" height="16" />
-                                                    </span>
-                                                </div>
-                                            );
-                                        })}
-                                    </div>
-                                </div>
-                            </div>
-
-                            {/* VLSI DATABASE PANEL */}
-                            <div className="w-full lg:w-1/2 p-10 h-full flex flex-col justify-between overflow-hidden bg-transparent">
-                                <div className="flex flex-col h-full overflow-hidden">
-                                    <div className="flex justify-between items-center pb-3 border-b border-[#cfccb8]/60 mb-6 select-none">
-                                        <h3 className="font-bold text-[#111111] text-[10px] md:text-xs tracking-[0.2em] uppercase">
-                                            VLSI ARCHIVE
-                                        </h3>
-                                    </div>
-
-                                    {VLSIProjects.length > 0 ? (
-                                        <div className="flex-1 overflow-y-auto pr-2 flex flex-col scrollbar-thin scroll-container">
-                                            {VLSIProjects.map((project, index) => {
-                                                const isActive = activeProject && activeProject.type === 'vlsi' && activeProject.name === project.name;
-                                                const tagStr = `FAB_${String(index + 1).padStart(2, '0')}`;
-                                                return (
-                                                    <div
-                                                        key={index}
-                                                        className={`pl-4 pr-2 py-5 border-l-2 transition-all duration-300 cursor-pointer group flex justify-between items-center relative ${isActive ? 'border-l-orange-600 bg-[#fafafa]/45 text-orange-600 font-bold' : 'border-l-transparent hover:bg-[#fafafa]/25'}`}
-                                                        onMouseEnter={() => handleProjectHover({ type: 'vlsi', ...project })}
-                                                        onMouseLeave={handleProjectLeave}
-                                                        onClick={() => {
-                                                            const targetLink = project.Link || project.link;
-                                                            if (targetLink && targetLink.toLowerCase().endsWith('.pdf')) {
-                                                                setPreviewPdf(targetLink);
-                                                            } else if (targetLink) {
-                                                                window.open(targetLink, '_blank', 'noopener,noreferrer');
-                                                            }
-                                                        }}
-                                                    >
-                                                        <div className="flex flex-col pl-2">
-                                                            <span className="text-[9px] text-neutral-400 tracking-wider mb-1 block uppercase">
-                                                                {tagStr}
-                                                            </span>
-                                                            <span className={`text-xs md:text-sm tracking-wider uppercase transition-colors duration-300 ${isActive ? 'text-orange-600' : 'text-[#111111] group-hover:text-orange-600'}`}>
-                                                                {project.name}
+                                            <div ref={drawerContentRef} className="flex flex-col flex-1 min-h-0 overflow-hidden">
+                                                {/* Scroll Window Header (Cyberpunk Inspector Style) */}
+                                                <div className="p-5 border-b border-[#cfccb8] flex flex-col gap-2 bg-[#eae8e4]/70 shrink-0">
+                                                    <div className="flex items-start justify-between gap-3">
+                                                        <div>
+                                                            <h3 className="text-sm sm:text-base font-black tracking-[0.18em] text-[#111111] uppercase">
+                                                                {activeMeta.archiveTitle}
+                                                            </h3>
+                                                            <span className="text-[10px] font-mono tracking-[0.2em] text-orange-600 font-bold uppercase mt-1 block">
+                                                                // COUNT {String(activeMeta.actualCount).padStart(2, '0')} · {activeMeta.sublabel}
                                                             </span>
                                                         </div>
-                                                        <div className="flex items-center gap-2 pr-2">
-                                                            <span className="text-[9px] text-orange-600 font-bold uppercase">VLSI</span>
-                                                            <span className={`transition-all duration-300 ${isActive ? 'opacity-100 scale-105' : 'opacity-0 group-hover:opacity-100'}`}>
-                                                                <Icon icon="ion:arrow-up-right-box-outline" className="text-orange-600" width="16" height="16" />
-                                                            </span>
-                                                        </div>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => setSelectedCell(null)}
+                                                            className="px-2.5 py-1 border border-[#111111]/30 bg-[#eae8e4] hover:bg-orange-600 hover:text-white hover:border-orange-600 text-[#111111] text-[10px] font-mono tracking-widest uppercase transition-colors cursor-pointer shrink-0"
+                                                        >
+                                                            [ × ]
+                                                        </button>
                                                     </div>
-                                                );
-                                            })}
-                                        </div>
-                                    ) : (
-                                        <div className="flex-1 flex flex-col items-center justify-center border border-dashed border-[#cfccb8] bg-transparent p-6 relative overflow-hidden group select-none">
-                                            <div className="absolute inset-0 pointer-events-none bg-gradient-to-b from-transparent via-orange-600/5 to-transparent h-1/2 w-full animate-[pulse_2s_infinite]" />
-                                            <div className="relative mb-4 scale-110">
-                                                <div className="absolute inset-[-8px] border border-[#cfccb8]/40 rounded-full animate-ping duration-1000" />
-                                                <div className="w-16 h-16 rounded-full border border-[#cfccb8] flex items-center justify-center bg-transparent relative z-10">
-                                                    <svg
-                                                        viewBox="0 0 24 24"
-                                                        className="w-10 h-10 stroke-orange-600 fill-none animate-[spin_12s_linear_infinite]"
-                                                        strokeWidth="1.5"
-                                                        strokeLinecap="round"
-                                                        strokeLinejoin="round"
-                                                    >
-                                                        <rect x="4" y="4" width="16" height="16" rx="2" />
-                                                        <rect x="9" y="9" width="6" height="6" />
-                                                        <path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 15h3M1 9h3M1 15h3" />
-                                                    </svg>
+
+                                                    <p className="text-[11px] text-neutral-500 leading-relaxed">
+                                                        {activeMeta.description}
+                                                    </p>
+
+                                                    {/* Coding Category Filter Tabs */}
+                                                    {renderedCell === 'coding' && (
+                                                        <div className="flex gap-2 pt-2 select-none">
+                                                            {categories.map((category) => (
+                                                                <button
+                                                                    key={category}
+                                                                    type="button"
+                                                                    onClick={() => setSelectedCategory(category)}
+                                                                    className={`px-3 py-1 text-[10px] tracking-widest uppercase border transition-all duration-300 cursor-pointer ${
+                                                                        selectedCategory === category
+                                                                            ? 'border-orange-600 bg-orange-600/10 text-orange-600 font-bold'
+                                                                            : 'border-[#cfccb8] bg-transparent text-neutral-500 hover:text-[#111111] hover:border-[#111111]'
+                                                                    }`}
+                                                                >
+                                                                    {category}
+                                                                </button>
+                                                            ))}
+                                                        </div>
+                                                    )}
                                                 </div>
-                                            </div>
-                                            <div className="text-center relative z-10 flex flex-col gap-1">
-                                                <h4 className="text-orange-600 text-sm font-bold tracking-[0.2em] uppercase animate-pulse">
-                                                    [ DB.VLSI_WIP ]
-                                                </h4>
-                                                <p className="text-xs text-neutral-400 tracking-wider uppercase font-semibold">
-                                                    // Circuit models compiling
-                                                </p>
+
+                                                {/* Scrollable Project Spine Content */}
+                                                <SchematicScrollBox>
+                                                    {activeList.map((project, index) => {
+                                                        const isActive =
+                                                            activeProject &&
+                                                            activeProject.type === project.type &&
+                                                            activeProject.name === project.name;
+                                                        return (
+                                                            <SchematicItem
+                                                                key={`${project.type}-${project.name}-${index}`}
+                                                                index={index}
+                                                                tag={project.tag}
+                                                                title={project.name}
+                                                                badge={project.badge}
+                                                                isActive={Boolean(isActive)}
+                                                                className={renderedCell === 'coding' ? 'gsap-coding-row' : ''}
+                                                                onMouseEnter={() => handleProjectHover(project)}
+                                                                onMouseLeave={handleProjectLeave}
+                                                                onClick={() => {
+                                                                    if (project.url && project.url.toLowerCase().endsWith('.pdf')) {
+                                                                        setPreviewPdf(project.url);
+                                                                    } else if (project.url) {
+                                                                        window.open(project.url, '_blank', 'noopener,noreferrer');
+                                                                    }
+                                                                }}
+                                                            />
+                                                        );
+                                                    })}
+                                                </SchematicScrollBox>
+
+                                                {/* Bottom Inspector Prompt Bar */}
+                                                <div className="px-5 py-2.5 border-t border-[#cfccb8] bg-[#eae8e4]/80 flex items-center justify-between text-[9px] font-mono tracking-[0.18em] text-neutral-500 uppercase shrink-0">
+                                                    <span>HOVER TO PREVIEW</span>
+                                                    <span className="text-orange-600 font-bold">[ CLICK TO LAUNCH ]</span>
+                                                </div>
                                             </div>
                                         </div>
                                     )}
                                 </div>
                             </div>
-
                         </div>
-
                     </div>
+                );
+            })()}
 
-                </div>
-            </div>
-
-            {/* Floating Preview Window (follows cursor on hover) */}
+            {/* Floating Preview Window (Cyberpunk Card in Red / Black / White) */}
             <div
                 ref={floatingRef}
-                className="works-floating-preview fixed top-0 left-0 pointer-events-none z-[1000] w-[580px] bg-white border border-[#cfccb8] shadow-2xl flex flex-col opacity-0 scale-95 origin-center hidden lg:block"
+                className="works-floating-preview fixed top-0 left-0 pointer-events-none z-[1000] w-[460px] xl:w-[490px] hidden lg:block"
                 style={{ transform: "translate3d(-1000px, -1000px, 0)" }}
             >
-                {displayProject && (
-                    <div className="flex flex-col p-4 gap-3">
-                        {/* Title / Header */}
-                        <div className="flex justify-between items-baseline border-b border-[#cfccb8]/40 pb-2">
-                            <span className="text-xs font-bold text-[#111111] uppercase tracking-wider">
-                                {displayProject.name}
-                            </span>
-                            <span className="text-[9px] text-neutral-400 font-bold tracking-widest uppercase">
-                                {getProjectIndexTag(displayProject)}
-                            </span>
-                        </div>
+                {displayProject && (() => {
+                    const { typeStr } = getProjectMetadata(displayProject);
+                    const indexTag = getProjectIndexTag(displayProject);
+                    const actionLabel = getButtonText(displayProject);
+                    const numCode = indexTag.split('_')[1] || '01';
+                    const domainCode =
+                        displayProject.type === 'unreal'
+                            ? 'UE5'
+                            : displayProject.type === 'blender'
+                            ? '3D'
+                            : displayProject.type === 'coding'
+                            ? 'DEV'
+                            : 'FAB';
+                    const mediaMode = displayProject.type === 'unreal' ? 'VID' : 'IMG';
 
-                        {/* Media Viewport */}
-                        <div className="w-full aspect-video overflow-hidden border border-[#cfccb8] relative bg-black shrink-0">
-                            {displayProject.type === 'unreal' ? (
-                                (() => {
-                                    const videoId = displayProject.Link ? displayProject.Link.split('/').pop().split('?')[0] : '';
-                                    return <PreviewIframe videoId={videoId} />;
-                                })()
-                            ) : (
-                                <PreviewImage src={displayProject.image} images={displayProject.images} alt={displayProject.name} />
-                            )}
-                        </div>
-
-                        {/* Metadata (Type) */}
-                        {(() => {
-                            const { typeStr } = getProjectMetadata(displayProject);
-                            return (
-                                <div className="flex justify-between text-[9px] text-neutral-500 font-bold uppercase tracking-wider">
-                                    <span>TYPE: {typeStr}</span>
-                                </div>
-                            );
-                        })()}
-
-                        {/* Description */}
+                    return (
                         <div
-                            ref={floatingDescriptionRef}
-                            className="text-xs text-neutral-500 leading-relaxed max-h-[180px] overflow-hidden select-none bg-[#f4f2ee]/30 border border-[#cfccb8]/20 p-2.5"
+                            ref={floatingCardRef}
+                            className="flex flex-col bg-[#0a0a0a] border border-red-600/80 shadow-[0_24px_64px_rgba(0,0,0,0.7)] origin-top-left"
                         >
-                            <p>{displayProject.description}</p>
+                            {/* UPPER WHITE SECTION */}
+                            <div className="bg-white text-[#0a0a0a] flex flex-col">
+                                {/* Title & Type Header */}
+                                <div className="preview-pop-item px-4 pt-3.5 pb-2.5 flex flex-col gap-0.5">
+                                    <span className="text-base font-black tracking-wider uppercase leading-tight text-[#0a0a0a]">
+                                        {displayProject.name}
+                                    </span>
+                                    <span className="text-[11px] font-bold tracking-[0.16em] uppercase text-neutral-500">
+                                        {typeStr}
+                                    </span>
+                                </div>
+
+                                {/* Red Accent Divider Bar */}
+                                <div className="preview-pop-bar bg-red-600 px-4 py-1 flex items-center justify-between">
+                                    <span className="bg-[#0a0a0a] text-white px-2 py-0.5 text-[9px] font-mono font-bold tracking-widest uppercase">
+                                        {indexTag}
+                                    </span>
+                                    <span className="text-white text-[9px] font-mono font-bold tracking-[0.18em] uppercase">
+                                        SUDIP_TECH // DB
+                                    </span>
+                                </div>
+
+                                {/* Media Preview Viewport */}
+                                <div className="w-full aspect-video overflow-hidden relative bg-[#0a0a0a] border-y border-[#0a0a0a]/15 shrink-0">
+                                    {displayProject.type === 'unreal' ? (
+                                        (() => {
+                                            const videoId = displayProject.Link ? displayProject.Link.split('/').pop().split('?')[0] : '';
+                                            return <PreviewIframe videoId={videoId} />;
+                                        })()
+                                    ) : (
+                                        <PreviewImage src={displayProject.image} images={displayProject.images} alt={displayProject.name} />
+                                    )}
+                                </div>
+
+                                {/* 3-Column Stat Strip */}
+                                <div className="preview-pop-item grid grid-cols-3 divide-x divide-[#0a0a0a]/15 border-t border-[#0a0a0a]/15 text-center bg-white">
+                                    <div className="py-2 px-1 flex flex-col items-center">
+                                        <span className="text-[9px] font-mono tracking-widest text-neutral-500 uppercase">IDX</span>
+                                        <span className="text-base font-black text-[#0a0a0a] leading-tight tabular-nums">{numCode}</span>
+                                    </div>
+                                    <div className="py-2 px-1 flex flex-col items-center">
+                                        <span className="text-[9px] font-mono tracking-widest text-neutral-500 uppercase">SYS</span>
+                                        <span className="text-base font-black text-red-600 leading-tight">{domainCode}</span>
+                                    </div>
+                                    <div className="py-2 px-1 flex flex-col items-center">
+                                        <span className="text-[9px] font-mono tracking-widest text-neutral-500 uppercase">MOD</span>
+                                        <span className="text-base font-black text-[#0a0a0a] leading-tight">{mediaMode}</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* LOWER BLACK SECTION */}
+                            <div className="bg-[#0a0a0a] text-white p-4 flex flex-col gap-3 border-t-2 border-red-600">
+                                {/* Quick Telemetry Spec Lines */}
+                                <div className="preview-pop-item flex flex-col gap-1 text-[11px] font-mono">
+                                    <div className="flex items-center gap-3">
+                                        <span className="text-red-500 font-bold w-6">01</span>
+                                        <span className="text-white/55 uppercase w-16">MODE</span>
+                                        <span className="text-white font-semibold uppercase">{displayProject.type}</span>
+                                    </div>
+                                    <div className="flex items-center gap-3">
+                                        <span className="text-red-500 font-bold w-6">02</span>
+                                        <span className="text-white/55 uppercase w-16">ACTION</span>
+                                        <span className="text-red-500 font-bold uppercase">{actionLabel}</span>
+                                    </div>
+                                </div>
+
+                                {/* Scrollable Description Block */}
+                                <div
+                                    ref={floatingDescriptionRef}
+                                    className="preview-pop-item text-[11px] text-white/80 leading-relaxed max-h-[110px] overflow-hidden select-none border-l-2 border-red-600 pl-3"
+                                >
+                                    <span className="text-[9px] font-mono tracking-[0.18em] text-red-500 font-bold uppercase block mb-0.5">
+                                        // DETAILS
+                                    </span>
+                                    <p>{displayProject.description}</p>
+                                </div>
+
+                                {/* Bottom 4-Slot Modular Grid */}
+                                <div className="preview-pop-item grid grid-cols-4 border border-red-600/45 divide-x divide-red-600/45 text-center items-center">
+                                    <div className="py-2 flex items-center justify-center">
+                                        <svg viewBox="0 0 24 24" className="w-5 h-5 stroke-red-500" fill="none" strokeWidth="2">
+                                            <path d="M4 4 L9 9 M20 4 L15 9 M4 20 L9 15 M20 20 L15 15" />
+                                            <rect x="9" y="9" width="6" height="6" />
+                                        </svg>
+                                    </div>
+                                    <div className="py-1.5 px-1 text-[8px] font-mono uppercase tracking-wider text-white/75 leading-tight">
+                                        {domainCode}<br />MODULE
+                                    </div>
+                                    <div className="py-1.5 px-1 text-[8px] font-mono uppercase tracking-wider text-white/75 leading-tight">
+                                        {mediaMode}<br />STREAM
+                                    </div>
+                                    <div className="py-1.5 px-1 text-[8px] font-mono uppercase tracking-wider text-red-500 font-bold leading-tight">
+                                        READY<br />STATUS
+                                    </div>
+                                </div>
+
+                                {/* Micro-Footer Disclaimer */}
+                                <div className="preview-pop-item text-[7px] font-mono tracking-[0.14em] text-white/45 uppercase leading-snug pt-0.5">
+                                    AUTHORIZED ARCHIVE PREVIEW // INSPECTING REGISTERED BUILD — CLICK ITEM TO LAUNCH
+                                </div>
+                            </div>
                         </div>
-                    </div>
-                )}
+                    );
+                })()}
             </div>
 
             {/* Document Preview Modal */}

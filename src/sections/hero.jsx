@@ -11,6 +11,7 @@ import { useMediaQuery } from 'react-responsive';
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { Link } from 'react-scroll';
 import Magnetic from '../componnts/Magnetic.jsx';
+import { ModularDigits } from '../componnts/ModularCounter.jsx';
 import { Icon } from '@iconify/react';
 import { BlenderProjects, UnrealProjects, CodingProjects, VLSIProjects, heroCarouselItems } from '../constants';
 
@@ -22,6 +23,7 @@ const Hero = ({ IsReady }) => {
     const [isBtnHovered, setIsBtnHovered] = useState(false);
     const [isHelmetExploded, setIsHelmetExploded] = useState(false);
     const [isHeroVisible, setIsHeroVisible] = useState(true);
+    const [animatedTotal, setAnimatedTotal] = useState(0);
     const heroRef = useRef(null);
 
     useEffect(() => {
@@ -96,7 +98,19 @@ const Hero = ({ IsReady }) => {
             ease: "back.out(1.7)"
         }, "-=0.8");
 
-    }, [IsReady]);
+        // Count up home project metric
+        const countObj = { val: 0 };
+        tl.to(countObj, {
+            val: totalProjectsCount,
+            duration: 1.6,
+            ease: "power2.out",
+            onUpdate: () => {
+                const rounded = Math.round(countObj.val);
+                setAnimatedTotal(prev => (prev === rounded ? prev : rounded));
+            }
+        }, 0.2);
+
+    }, [IsReady, totalProjectsCount]);
 
     const handleNextCarousel = () => {
         gsap.timeline()
@@ -161,9 +175,12 @@ const Hero = ({ IsReady }) => {
                     </div>
 
                     {/* Box 1.2: Metrics */}
-                    <div className="grid-cell border-b border-[#cfccb8] p-5 md:p-6 flex items-center md:items-start lg:items-center justify-between md:flex-col lg:flex-row gap-4 min-h-[90px] md:min-h-[110px] lg:min-h-[120px] xl:min-h-[140px]">
-                        <div className="flex flex-col">
-                            <span className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-black text-[#111111] leading-none" style={{ fontFamily: '"Michroma", sans-serif' }}>{totalProjectsCount}</span>
+                    <div className="grid-cell group border-b border-[#cfccb8] p-5 md:p-6 flex items-center md:items-start lg:items-center justify-between md:flex-col lg:flex-row gap-4 min-h-[90px] md:min-h-[110px] lg:min-h-[120px] xl:min-h-[140px]">
+                        <div className="flex flex-col shrink-0">
+                            <ModularDigits
+                                value={animatedTotal}
+                                className="w-[104px] h-[60px] sm:w-[120px] sm:h-[68px] md:w-[110px] md:h-[64px] xl:w-[138px] xl:h-[80px]"
+                            />
                         </div>
                         <span className="text-[10px] md:text-xs text-neutral-500 tracking-wider text-right md:text-left lg:text-right max-w-[160px] md:max-w-none lg:max-w-[200px] leading-relaxed font-semibold" style={{ fontFamily: '"Michroma", sans-serif' }}>
                             GAMEPLAY DEMOS, 3D MODELS, COADING & HARDWARE PROJECTS

@@ -5,6 +5,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { SkillsData, education, categoryNames } from '../constants';
 import DrawText from '../componnts/DrawText';
 import InteractiveSkillBalls from '../componnts/InteractiveSkillBalls';
+import MaskedProfilePhoto from '../componnts/MaskedProfilePhoto';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -132,36 +133,60 @@ const About = () => {
             }
         );
 
-        // Profile picture zoom reveal animation on scroll
-        gsap.fromTo(".gsap-profile-img",
-            { scale: 1.3, yPercent: 5 },
-            {
-                scale: 1.0,
-                yPercent: 0,
-                ease: "power2.out",
-                scrollTrigger: {
-                    trigger: ".gsap-profile-img-container",
-                    start: "top 85%",
-                    end: "bottom 30%",
-                    scrub: 1,
-                }
-            }
-        );
+        // Profile picture multi-piece assembly animation on scroll (with clear entry delay)
+        const pieces = gsap.utils.toArray(".gsap-profile-piece");
+        if (pieces.length > 0) {
+            if (prefersReducedMotion) {
+                gsap.fromTo(".gsap-profile-img-container",
+                    { opacity: 0 },
+                    {
+                        opacity: 1,
+                        duration: 0.6,
+                        delay: 0.35,
+                        ease: "power2.out",
+                        scrollTrigger: {
+                            trigger: ".gsap-profile-img-container",
+                            start: "top 78%",
+                            toggleActions: "play none none none",
+                        }
+                    }
+                );
+            } else {
+                const assembleTl = gsap.timeline({
+                    delay: 0.45,
+                    scrollTrigger: {
+                        trigger: ".gsap-profile-img-container",
+                        start: "top 75%",
+                        toggleActions: "play none none reverse",
+                    }
+                });
 
-        gsap.fromTo(".gsap-profile-img-container",
-            { clipPath: "polygon(0 100%, 100% 100%, 100% 100%, 0 100%)", opacity: 0 },
-            {
-                clipPath: "polygon(0 0%, 100% 0%, 100% 100%, 0 100%)",
-                opacity: 1,
-                duration: 1.2,
-                ease: "power3.out",
-                scrollTrigger: {
-                    trigger: ".gsap-profile-img-container",
-                    start: "top 80%",
-                    toggleActions: "play none none none"
-                }
+                assembleTl.fromTo(pieces,
+                    {
+                        x: (_, el) => Number(el.dataset.fromX || 0) * 1.35,
+                        y: (_, el) => Number(el.dataset.fromY || 0) * 1.35,
+                        opacity: 0,
+                    },
+                    {
+                        x: 0,
+                        y: 0,
+                        opacity: 1,
+                        duration: 1.25,
+                        ease: "power3.out",
+                        stagger: { amount: 0.45, from: "edges" },
+                    },
+                    0
+                ).fromTo(".gsap-profile-guides",
+                    { opacity: 0 },
+                    {
+                        opacity: (_, el) => el.tagName.toLowerCase() === 'circle' ? 1 : Number(el.getAttribute('opacity') || 0.7),
+                        duration: 0.7,
+                        ease: "power2.out",
+                    },
+                    0.75
+                );
             }
-        );
+        }
     }, { scope: sectionRef });
 
     return (
@@ -309,16 +334,8 @@ const About = () => {
                         </div>
 
                         {/* 3. Primary hero image */}
-                        <div className="w-full flex-1 flex items-center justify-center p-6 mt-48 sm:mt-56 md:mt-70">
-                            <div className="relative w-full max-w-[490px] aspect-[3/4] border overflow-hidden gsap-profile-img-container" style={{ borderColor: 'var(--rule)' }}>
-                                <img
-                                    src="/Images/ProfilePic.png"
-                                    alt="SUDIP PAN"
-                                    className="w-full h-full object-cover gsap-profile-img"
-                                />
-                                {/* 4. Small filled dot indicator */}
-                                <div className="absolute bottom-3 right-3 w-2 h-2 rounded-full bg-orange-600" />
-                            </div>
+                        <div className="w-full flex-1 flex items-center justify-center p-4 sm:p-6 mt-48 sm:mt-56 md:mt-70">
+                            <MaskedProfilePhoto src="/Images/ProfilePic.png" alt="SUDIP PAN" />
                         </div>
                     </div>
 
