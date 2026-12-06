@@ -12,6 +12,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { Link } from 'react-scroll';
 import Magnetic from '../componnts/Magnetic.jsx';
 import { ModularDigits } from '../componnts/ModularCounter.jsx';
+import SegmentedSP from '../componnts/SegmentedSP.jsx';
 import { Icon } from '@iconify/react';
 import { BlenderProjects, UnrealProjects, CodingProjects, VLSIProjects, heroCarouselItems } from '../constants';
 
@@ -50,7 +51,7 @@ const Hero = ({ IsReady }) => {
     useGSAP(() => {
         // Initial state
         gsap.set(".grid-cell", { opacity: 0, y: 30 });
-        gsap.set(".bg-logo-text", { scale: 0.85, opacity: 0 });
+        gsap.set(".bg-logo-text", { opacity: 0 });
         gsap.set(".scroll-circle-btn", { scale: 0, opacity: 0 });
 
         // Parallax scroll animation for background watermark
@@ -82,13 +83,12 @@ const Hero = ({ IsReady }) => {
             ease: "power3.out"
         });
 
-        // Background large letters fade & scale
+        // Background monogram container visibility (piece assembly runs inside SegmentedSP)
         tl.to(".bg-logo-text", {
-            scale: 1,
             opacity: 1,
-            duration: 1.5,
+            duration: 0.25,
             ease: "power2.out"
-        }, "<0.3");
+        }, "<0.15");
 
         // Floating scroll button scale up
         tl.to(".scroll-circle-btn", {
@@ -204,27 +204,9 @@ const Hero = ({ IsReady }) => {
                     {/* 3D Helmet Viewport - spans the full height */}
                     <div className="grid-cell flex-grow relative flex items-center justify-center overflow-hidden h-full">
 
-                        {/* Massive background text */}
-                        <div
-                            className="bg-logo-text absolute select-none flex items-center justify-center font-black leading-none text-black opacity-[0.05] pointer-events-none z-0 w-full"
-                            style={{
-                                fontSize: isMobile ? "70vw" : "min(36vw, 34rem)",
-                                fontFamily: '"Michroma", sans-serif',
-                                gap: isMobile ? "3vw" : "1.5vw"
-                            }}
-                        >
-                            <span
-                                className="transform -translate-y-[12%] select-none"
-                                style={{ WebkitTextStroke: isMobile ? "1.5vw currentColor" : "0.8vw currentColor" }}
-                            >
-                                S
-                            </span>
-                            <span
-                                className="transform translate-y-[12%] select-none"
-                                style={{ WebkitTextStroke: isMobile ? "1.5vw currentColor" : "0.8vw currentColor" }}
-                            >
-                                P
-                            </span>
+                        {/* Massive segmented background monogram (Cyberpunk sliced SP spanning full column width) */}
+                        <div className="bg-logo-text absolute inset-0 select-none flex items-center justify-center pointer-events-none z-0">
+                            <SegmentedSP IsReady={IsReady} className="w-full" />
                         </div>
 
                         {/* Technological Reticle & Glow Background to make the Helmet stand out */}
@@ -301,8 +283,8 @@ const Hero = ({ IsReady }) => {
                                                         height={isMobile ? "18" : "24"}
                                                         className="text-[#111111] group-hover:text-orange-600 transition-colors duration-300"
                                                     />
-                                                    <span 
-                                                        className="text-[7px] md:text-[9px] font-black tracking-widest text-neutral-400 group-hover:text-orange-600 transition-colors duration-300 uppercase mt-0.5 leading-none" 
+                                                    <span
+                                                        className="text-[7px] md:text-[9px] font-black tracking-widest text-neutral-400 group-hover:text-orange-600 transition-colors duration-300 uppercase mt-0.5 leading-none"
                                                         style={{ fontFamily: '"Michroma", sans-serif' }}
                                                     >
                                                         {bubble.label}
