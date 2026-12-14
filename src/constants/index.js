@@ -239,6 +239,14 @@ export const UnrealProjects = [
 
         This implementation demonstrates proficiency in Unreal Engine's Gameplay Ability System, modular gameplay architecture, Blueprint/C++ integration, and scalable gameplay programming practices.`,
     },
+    {
+        id: 8,
+        name: "Updates Weapon Systemn and Free-flow Combat (In Progress)",
+        Link: "https://youtu.be/CrEQK5Pw1Kw",
+        description: `The updated weapon system and free-flow combat mechanics are currently under development in Unreal Engine 5. The system is designed to provide a seamless and dynamic combat experience, allowing players to switch between different weapons and combat styles fluidly during gameplay.The Weapon System Now uses a main Parent Weapon class that handle all types of weapons. It has a Weapon Config structure variable which manages the wepon's property like bullet count, recoil ammount, fire rate, muzzle flash vfx, fire sounds, crosshair widget etc.
+        This weapon system now utilizes the Unreal Engines Gameplay ability system for weapon handling and hand to hand combat. For the free flow combat I am using Motion warping. The animations are incomplete and currently in development.
+        The freeflow combat system has been implemented using both cpp and blueprint. I used cpp for writing the function and the child blueprint of that cpp actor component: "AC_CombatSystem" is used to manage those functions`,
+    },
 ];
 
 export const CodingProjects = [
