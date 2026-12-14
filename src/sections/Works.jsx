@@ -94,6 +94,142 @@ const PreviewIframe = ({ videoId }) => {
     );
 };
 
+const TypewriterInner = ({
+    text = '',
+    msPerChar = 24,
+    cursorClassName = 'bg-red-500',
+    syncScroll = false,
+}) => {
+    const prefersReducedMotion =
+        typeof window !== 'undefined' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const [charCount, setCharCount] = useState(() => (prefersReducedMotion ? text.length : 0));
+    const anchorRef = useRef(null);
+    const isTypingRef = useRef(!prefersReducedMotion && text.length > 0);
+    const floatScrollRef = useRef(0);
+
+    // Steady 1-char-at-a-time typewriter cadence so typing stays crisp and legible
+    useEffect(() => {
+        if (!text || prefersReducedMotion) {
+            isTypingRef.current = false;
+            return;
+        }
+
+        isTypingRef.current = true;
+        const timer = setInterval(() => {
+            setCharCount((prev) => {
+                const next = prev + 1;
+                if (next >= text.length) {
+                    isTypingRef.current = false;
+                    clearInterval(timer);
+                    return text.length;
+                }
+                return next;
+            });
+        }, msPerChar);
+
+        return () => {
+            isTypingRef.current = false;
+            clearInterval(timer);
+        };
+    }, [text, msPerChar, prefersReducedMotion]);
+
+    // Synchronize closest scrollable host seamlessly with newly typed overflow lines, then gentle loop
+    useEffect(() => {
+        if (!syncScroll) return;
+        const el = anchorRef.current?.closest('[data-typewriter-scroll]');
+        if (!el) return;
+
+        floatScrollRef.current = 0;
+        el.scrollTop = 0;
+
+        let rafId = null;
+        let loopPhase = 'typing'; // 'typing' | 'settling' | 'paused-bottom' | 'rewinding' | 'paused-top' | 'reading'
+        let phaseTimer = 0;
+        let lastTime = performance.now();
+
+        const tick = (now) => {
+            const dt = Math.min(0.05, (now - lastTime) / 1000);
+            lastTime = now;
+
+            const maxScroll = Math.max(0, el.scrollHeight - el.clientHeight);
+
+            if (isTypingRef.current) {
+                loopPhase = 'typing';
+                if (maxScroll > 0) {
+                    floatScrollRef.current += (maxScroll - floatScrollRef.current) * Math.min(1, dt * 8);
+                    el.scrollTop = floatScrollRef.current;
+                }
+            } else if (maxScroll > 2) {
+                if (loopPhase === 'typing' || loopPhase === 'settling') {
+                    loopPhase = 'settling';
+                    floatScrollRef.current += (maxScroll - floatScrollRef.current) * Math.min(1, dt * 8);
+                    el.scrollTop = floatScrollRef.current;
+                    if (Math.abs(maxScroll - floatScrollRef.current) < 0.6) {
+                        floatScrollRef.current = maxScroll;
+                        el.scrollTop = maxScroll;
+                        loopPhase = 'paused-bottom';
+                        phaseTimer = 0;
+                    }
+                } else if (loopPhase === 'paused-bottom') {
+                    phaseTimer += dt;
+                    if (phaseTimer >= 2.5) {
+                        loopPhase = 'rewinding';
+                    }
+                } else if (loopPhase === 'rewinding') {
+                    floatScrollRef.current += (0 - floatScrollRef.current) * Math.min(1, dt * 4.5);
+                    el.scrollTop = floatScrollRef.current;
+                    if (floatScrollRef.current < 0.6) {
+                        floatScrollRef.current = 0;
+                        el.scrollTop = 0;
+                        loopPhase = 'paused-top';
+                        phaseTimer = 0;
+                    }
+                } else if (loopPhase === 'paused-top') {
+                    phaseTimer += dt;
+                    if (phaseTimer >= 1.6) {
+                        loopPhase = 'reading';
+                    }
+                } else if (loopPhase === 'reading') {
+                    floatScrollRef.current = Math.min(maxScroll, floatScrollRef.current + dt * 20);
+                    el.scrollTop = floatScrollRef.current;
+                    if (floatScrollRef.current >= maxScroll - 0.5) {
+                        loopPhase = 'paused-bottom';
+                        phaseTimer = 0;
+                    }
+                }
+            }
+
+            rafId = requestAnimationFrame(tick);
+        };
+
+        rafId = requestAnimationFrame(tick);
+
+        return () => {
+            if (rafId) cancelAnimationFrame(rafId);
+        };
+    }, [text, syncScroll]);
+
+    const visibleText = text.slice(0, charCount);
+    const isTyping = charCount < text.length;
+
+    return (
+        <span ref={anchorRef}>
+            {visibleText}
+            {isTyping && (
+                <span
+                    aria-hidden="true"
+                    className={`inline-block w-[5px] h-[11px] align-middle ml-0.5 animate-pulse ${cursorClassName}`}
+                />
+            )}
+        </span>
+    );
+};
+
+const TypewriterText = ({ text = '', restartKey, ...props }) => (
+    <TypewriterInner key={restartKey ?? text} text={text} {...props} />
+);
+
 const Works = () => {
     const [activeProject, setActiveProject] = useState(null);
     const [hoveredProject, setHoveredProject] = useState(null);
@@ -381,61 +517,6 @@ const Works = () => {
             { opacity: 1, x: 0, duration: 0.3, stagger: 0.05, ease: "power2.out" }
         );
     }, [selectedCategory]);
-    // Auto-scroll long description text in the floating preview window when it overflows
-    useEffect(() => {
-        const el = floatingDescriptionRef.current;
-        if (!el) return;
-
-        // Reset scroll position on hovered project change
-        el.scrollTop = 0;
-
-        let scrollInterval;
-        let delayTimeout;
-
-        const startAutoScroll = () => {
-            let checks = 0;
-            delayTimeout = setTimeout(() => {
-                if (!el) return;
-                scrollInterval = setInterval(() => {
-                    const maxScroll = el.scrollHeight - el.clientHeight;
-                    if (maxScroll <= 0) {
-                        checks++;
-                        if (checks > 125) { // Stop checking after 5 seconds of no overflow
-                            clearInterval(scrollInterval);
-                        }
-                        return;
-                    }
-
-                    // Reset checks since it overflows
-                    checks = 0;
-
-                    if (el.scrollTop >= maxScroll - 1) {
-                        clearInterval(scrollInterval);
-                        setTimeout(() => {
-                            if (!el) return;
-                            gsap.to(el, {
-                                scrollTop: 0,
-                                duration: 1.5,
-                                ease: "power2.inOut",
-                                onComplete: () => {
-                                    startAutoScroll();
-                                }
-                            });
-                        }, 3000);
-                    } else {
-                        el.scrollTop += 0.75;
-                    }
-                }, 40);
-            }, 2000);
-        };
-
-        startAutoScroll();
-
-        return () => {
-            clearTimeout(delayTimeout);
-            if (scrollInterval) clearInterval(scrollInterval);
-        };
-    }, [displayProject]);
 
 
     /* ================= GSAP ANIMATIONS ================= */
@@ -717,9 +798,8 @@ const Works = () => {
                     <div className="px-4 sm:px-6 md:px-10 mt-10 relative z-10">
                         <div
                             ref={dashboardRef}
-                            className={`border border-[#cfccb8] bg-[#eae8e4]/60 p-4 sm:p-6 md:p-8 flex flex-col lg:flex-row items-stretch justify-center transition-[gap] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                                isDrawerOpen ? 'lg:gap-6' : 'lg:gap-0'
-                            } relative overflow-hidden`}
+                            className={`border border-[#cfccb8] bg-[#eae8e4]/60 p-4 sm:p-6 md:p-8 flex flex-col lg:flex-row items-stretch justify-center transition-[gap] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${isDrawerOpen ? 'lg:gap-6' : 'lg:gap-0'
+                                } relative overflow-hidden`}
                         >
                             {/* Radial Node Tree (smoothly resizes via container queries as drawer opens/closes) */}
                             <div className="flex-1 min-w-0 flex items-center justify-center transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]">
@@ -735,11 +815,10 @@ const Works = () => {
                             <div
                                 ref={drawerRef}
                                 aria-hidden={!isDrawerOpen}
-                                className={`grid transition-[grid-template-rows,opacity,margin,width,transform] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] lg:block lg:shrink-0 lg:overflow-hidden ${
-                                    isDrawerOpen
-                                        ? 'grid-rows-[1fr] opacity-100 mt-6 lg:mt-0 lg:w-[400px] xl:w-[460px] lg:translate-x-0 pointer-events-auto'
-                                        : 'grid-rows-[0fr] opacity-0 mt-0 lg:w-0 lg:translate-x-6 pointer-events-none'
-                                }`}
+                                className={`grid transition-[grid-template-rows,opacity,margin,width,transform] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] lg:block lg:shrink-0 lg:overflow-hidden ${isDrawerOpen
+                                    ? 'grid-rows-[1fr] opacity-100 mt-6 lg:mt-0 lg:w-[400px] xl:w-[460px] lg:translate-x-0 pointer-events-auto'
+                                    : 'grid-rows-[0fr] opacity-0 mt-0 lg:w-0 lg:translate-x-6 pointer-events-none'
+                                    }`}
                             >
                                 <div className="min-h-0 overflow-hidden">
                                     {activeMeta && (
@@ -768,8 +847,13 @@ const Works = () => {
                                                         </button>
                                                     </div>
 
-                                                    <p className="text-[11px] text-neutral-500 leading-relaxed">
-                                                        {activeMeta.description}
+                                                    <p className="text-[11px] text-neutral-500 leading-relaxed min-h-[2.4em]">
+                                                        <TypewriterText
+                                                            text={activeMeta.description}
+                                                            restartKey={renderedCell}
+                                                            msPerChar={20}
+                                                            cursorClassName="bg-orange-600"
+                                                        />
                                                     </p>
 
                                                     {/* Coding Category Filter Tabs */}
@@ -780,11 +864,10 @@ const Works = () => {
                                                                     key={category}
                                                                     type="button"
                                                                     onClick={() => setSelectedCategory(category)}
-                                                                    className={`px-3 py-1 text-[10px] tracking-widest uppercase border transition-all duration-300 cursor-pointer ${
-                                                                        selectedCategory === category
-                                                                            ? 'border-orange-600 bg-orange-600/10 text-orange-600 font-bold'
-                                                                            : 'border-[#cfccb8] bg-transparent text-neutral-500 hover:text-[#111111] hover:border-[#111111]'
-                                                                    }`}
+                                                                    className={`px-3 py-1 text-[10px] tracking-widest uppercase border transition-all duration-300 cursor-pointer ${selectedCategory === category
+                                                                        ? 'border-orange-600 bg-orange-600/10 text-orange-600 font-bold'
+                                                                        : 'border-[#cfccb8] bg-transparent text-neutral-500 hover:text-[#111111] hover:border-[#111111]'
+                                                                        }`}
                                                                 >
                                                                     {category}
                                                                 </button>
@@ -853,10 +936,10 @@ const Works = () => {
                         displayProject.type === 'unreal'
                             ? 'UE5'
                             : displayProject.type === 'blender'
-                            ? '3D'
-                            : displayProject.type === 'coding'
-                            ? 'DEV'
-                            : 'FAB';
+                                ? '3D'
+                                : displayProject.type === 'coding'
+                                    ? 'DEV'
+                                    : 'FAB';
                     const mediaMode = displayProject.type === 'unreal' ? 'VID' : 'IMG';
 
                     return (
@@ -934,12 +1017,21 @@ const Works = () => {
                                 {/* Scrollable Description Block */}
                                 <div
                                     ref={floatingDescriptionRef}
+                                    data-typewriter-scroll="true"
                                     className="preview-pop-item text-[11px] text-white/80 leading-relaxed max-h-[110px] overflow-hidden select-none border-l-2 border-red-600 pl-3"
                                 >
                                     <span className="text-[9px] font-mono tracking-[0.18em] text-red-500 font-bold uppercase block mb-0.5">
                                         // DETAILS
                                     </span>
-                                    <p>{displayProject.description}</p>
+                                    <p>
+                                        <TypewriterText
+                                            text={displayProject.description || ''}
+                                            restartKey={`${displayProject.type}-${displayProject.name}`}
+                                            msPerChar={24}
+                                            cursorClassName="bg-red-500"
+                                            syncScroll={true}
+                                        />
+                                    </p>
                                 </div>
 
                                 {/* Bottom 4-Slot Modular Grid */}
