@@ -1,5 +1,6 @@
 import { useGSAP } from '@gsap/react';
 import React, { useRef, useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { BlenderProjects, UnrealProjects, CodingProjects, VLSIProjects, unrealStatuses } from '../constants';
@@ -730,7 +731,7 @@ const Works = () => {
                             type: 'blender',
                             tag: `OBJ_${String(idx + 1).padStart(2, '0')}`,
                             url: p.link,
-                        }));
+                        })).reverse();
                     }
                     if (cellId === 'unreal') {
                         return UnrealProjects.map((p, idx) => ({
@@ -738,7 +739,7 @@ const Works = () => {
                             type: 'unreal',
                             tag: `SIM_${String(idx + 1).padStart(2, '0')}`,
                             url: p.Link,
-                        }));
+                        })).reverse();
                     }
                     if (cellId === 'coding') {
                         return filteredCodingProjects.map((p, idx) => ({
@@ -746,7 +747,7 @@ const Works = () => {
                             type: 'coding',
                             tag: `DEV_${String(idx + 1).padStart(2, '0')}`,
                             url: p.Link,
-                        }));
+                        })).reverse();
                     }
                     if (cellId === 'vlsi') {
                         return VLSIProjects.map((p, idx) => ({
@@ -755,7 +756,7 @@ const Works = () => {
                             tag: `FAB_${String(idx + 1).padStart(2, '0')}`,
                             badge: 'VLSI',
                             url: p.Link || p.link,
-                        }));
+                        })).reverse();
                     }
                     if (cellId === 'all') {
                         return [
@@ -787,7 +788,7 @@ const Works = () => {
                                 badge: 'VLSI',
                                 url: p.Link || p.link,
                             })),
-                        ];
+                        ].reverse();
                     }
                     return [];
                 };
@@ -921,10 +922,11 @@ const Works = () => {
                 );
             })()}
 
-            {/* Floating Preview Window (Cyberpunk Card in Red / Black / White) */}
+            {/* Floating Preview Window (Cyberpunk Card rendered above custom cursor) */}
+            {typeof document !== 'undefined' && createPortal(
             <div
                 ref={floatingRef}
-                className="works-floating-preview fixed top-0 left-0 pointer-events-none z-[1000] w-[460px] xl:w-[490px] hidden lg:block"
+                className="works-floating-preview fixed top-0 left-0 pointer-events-none z-[100000] w-[460px] xl:w-[490px] hidden lg:block"
                 style={{ transform: "translate3d(-1000px, -1000px, 0)" }}
             >
                 {displayProject && (() => {
@@ -1061,7 +1063,9 @@ const Works = () => {
                         </div>
                     );
                 })()}
-            </div>
+            </div>,
+            document.body
+            )}
 
             {/* Document Preview Modal */}
             <PdfModal pdfUrl={previewPdf} onClose={() => setPreviewPdf(null)} />
