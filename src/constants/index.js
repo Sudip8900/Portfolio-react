@@ -247,6 +247,12 @@ export const UnrealProjects = [
         This weapon system now utilizes the Unreal Engines Gameplay ability system for weapon handling and hand to hand combat. For the free flow combat I am using Motion warping. The animations are incomplete and currently in development.
         The freeflow combat system has been implemented using both cpp and blueprint. I used cpp for writing the function and the child blueprint of that cpp actor component: "AC_CombatSystem" is used to manage those functions`,
     },
+    {
+        id: 9,
+        name: "Free Flow Combat System Polishing",
+        Link: "https://youtu.be/9GMp7XXBZYw",
+        description: `The Free Flow Combat System has been polished and refined to enhance responsiveness, fluidity, and player control during combat interactions. The system now features improved animation blending, hit detection accuracy, and dynamic combat transitions between melee and ranged attacks.`,
+    },
 ];
 
 export const CodingProjects = [
