@@ -1,3 +1,5 @@
+import gsap from 'gsap';
+
 /**
  * Computes a gap-free 6-column Bento layout covering 100% of the container width and height
  * for any item count. Supports 'compact' (tall sidebar) and 'wide' (full-section) proportions.
@@ -91,25 +93,33 @@ export function computeBentoLayout(items = [], variant = 'compact') {
 
   const rows = Math.ceil(n / 3);
   const cells = [];
+
+  // Place wider 2-card rows at the top when n is not divisible by 3 so newest items lead prominently
+  const rem = n % 3;
+  const twoCardRows = rem === 0 ? 0 : 3 - rem;
   let cursor = 0;
 
   for (let r = 0; r < rows; r += 1) {
-    const remainingItems = n - cursor;
-    const remainingRows = rows - r;
-    const rowCount = Math.ceil(remainingItems / remainingRows);
-
-    if (rowCount === 1) {
-      cells.push({ item: items[cursor], colSpan: 6, rowSpan: 1 });
-    } else if (rowCount === 2) {
+    const isTwoCardRow = r < twoCardRows;
+    if (isTwoCardRow && n - cursor >= 2) {
       const spans = r % 2 === 0 ? [4, 2] : [2, 4];
       cells.push({ item: items[cursor], colSpan: spans[0], rowSpan: 1 });
       cells.push({ item: items[cursor + 1], colSpan: spans[1], rowSpan: 1 });
+      cursor += 2;
     } else {
-      cells.push({ item: items[cursor], colSpan: 2, rowSpan: 1 });
-      cells.push({ item: items[cursor + 1], colSpan: 2, rowSpan: 1 });
-      cells.push({ item: items[cursor + 2], colSpan: 2, rowSpan: 1 });
+      const remaining = Math.min(3, n - cursor);
+      if (remaining === 1) {
+        cells.push({ item: items[cursor], colSpan: 6, rowSpan: 1 });
+      } else if (remaining === 2) {
+        cells.push({ item: items[cursor], colSpan: 3, rowSpan: 1 });
+        cells.push({ item: items[cursor + 1], colSpan: 3, rowSpan: 1 });
+      } else {
+        cells.push({ item: items[cursor], colSpan: 2, rowSpan: 1 });
+        cells.push({ item: items[cursor + 1], colSpan: 2, rowSpan: 1 });
+        cells.push({ item: items[cursor + 2], colSpan: 2, rowSpan: 1 });
+      }
+      cursor += remaining;
     }
-    cursor += rowCount;
   }
 
   return { rows, cells };
@@ -138,3 +148,94 @@ export const BENTO_ROW_SPAN_ALL = {
   1: 'row-span-1',
   2: 'row-span-2',
 };
+
+const computeFlipDeltas = (modalEl, originRect) => {
+  const targetRect = modalEl.getBoundingClientRect();
+  if (!targetRect.width || !targetRect.height) return null;
+
+  return {
+    dx: originRect.left + originRect.width / 2 - (targetRect.left + targetRect.width / 2),
+    dy: originRect.top + originRect.height / 2 - (targetRect.top + targetRect.height / 2),
+    scaleX: Math.max(0.18, Math.min(1, originRect.width / targetRect.width)),
+    scaleY: Math.max(0.18, Math.min(1, originRect.height / targetRect.height)),
+  };
+};
+
+/**
+ * Animates a pop-up window forward directly from the clicked Bento card's bounding box.
+ */
+export function animateBentoModalOpen(backdropEl, modalEl, originRect) {
+  if (!modalEl) return;
+  if (backdropEl) {
+    gsap.killTweensOf(backdropEl);
+    gsap.fromTo(backdropEl, { opacity: 0 }, { opacity: 1, duration: 0.28, ease: 'power2.out' });
+  }
+
+  gsap.killTweensOf(modalEl);
+  const flip = originRect?.width > 0 ? computeFlipDeltas(modalEl, originRect) : null;
+
+  if (!flip) {
+    gsap.fromTo(
+      modalEl,
+      { opacity: 0, scale: 0.88, y: 24 },
+      { opacity: 1, scale: 1, y: 0, duration: 0.38, ease: 'back.out(1.25)', clearProps: 'transform' }
+    );
+    return;
+  }
+
+  gsap.fromTo(
+    modalEl,
+    { x: flip.dx, y: flip.dy, scaleX: flip.scaleX, scaleY: flip.scaleY, opacity: 0.72 },
+    {
+      x: 0,
+      y: 0,
+      scaleX: 1,
+      scaleY: 1,
+      opacity: 1,
+      duration: 0.44,
+      ease: 'back.out(1.2)',
+      clearProps: 'transform',
+    }
+  );
+}
+
+/**
+ * Shrinks a pop-up window cleanly back into its originating Bento card before unmounting.
+ */
+export function animateBentoModalClose(backdropEl, modalEl, originRect, onComplete) {
+  if (!modalEl) {
+    onComplete?.();
+    return;
+  }
+
+  if (backdropEl) {
+    gsap.killTweensOf(backdropEl);
+    gsap.to(backdropEl, { opacity: 0, duration: 0.22, ease: 'power2.in' });
+  }
+
+  gsap.killTweensOf(modalEl);
+  const flip = originRect?.width > 0 ? computeFlipDeltas(modalEl, originRect) : null;
+
+  if (!flip) {
+    gsap.to(modalEl, {
+      opacity: 0,
+      scale: 0.88,
+      y: 18,
+      duration: 0.22,
+      ease: 'power2.in',
+      onComplete,
+    });
+    return;
+  }
+
+  gsap.to(modalEl, {
+    x: flip.dx,
+    y: flip.dy,
+    scaleX: flip.scaleX,
+    scaleY: flip.scaleY,
+    opacity: 0,
+    duration: 0.24,
+    ease: 'power3.in',
+    onComplete,
+  });
+}

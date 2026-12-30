@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import AutoType from '../componnts/autotype.jsx';
 import { useGSAP } from '@gsap/react';
 import gsap from 'gsap';
@@ -6,17 +7,23 @@ import DrawText from '../componnts/DrawText';
 import { Canvas } from '@react-three/fiber';
 import { Helmet } from '../componnts/helmet';
 import { SciFiGrid } from '../componnts/SciFiGrid.jsx';
-import { Environment, Float, Lightformer } from '@react-three/drei';
+import { Environment, Lightformer } from '@react-three/drei';
 import { useMediaQuery } from 'react-responsive';
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { Link } from 'react-scroll';
-import Magnetic from '../componnts/Magnetic.jsx';
 import { ModularDigits } from '../componnts/ModularCounter.jsx';
 import SegmentedSP from '../componnts/SegmentedSP.jsx';
 import { Icon } from '@iconify/react';
 import { BlenderProjects, UnrealProjects, CodingProjects, VLSIProjects, heroCarouselItems } from '../constants';
 
 gsap.registerPlugin(ScrollTrigger);
+
+const HERO_SOCIAL_LINKS = [
+    { href: "https://github.com/Sudip8900", icon: "mdi:github", label: "GitHub" },
+    { href: "https://www.linkedin.com/in/sudip-pan-7a3946253", icon: "mdi:linkedin", label: "LinkedIn" },
+    { href: "https://www.instagram.com/sudip_pan00/", icon: "mdi:instagram", label: "Instagram" },
+    { href: "https://www.facebook.com/sudip.pan.792/", icon: "mdi:facebook", label: "Facebook" },
+];
 
 const Hero = ({ IsReady }) => {
     const isMobile = useMediaQuery({ maxWidth: 767 });
@@ -26,7 +33,9 @@ const Hero = ({ IsReady }) => {
     const [isHelmetExploded, setIsHelmetExploded] = useState(false);
     const [isHeroVisible, setIsHeroVisible] = useState(true);
     const [animatedTotal, setAnimatedTotal] = useState(0);
+    const [isSocialPillHidden, setIsSocialPillHidden] = useState(false);
     const heroRef = useRef(null);
+    const lastScrollYRef = useRef(0);
 
     useEffect(() => {
         const observer = new IntersectionObserver((entries) => {
@@ -42,6 +51,45 @@ const Hero = ({ IsReady }) => {
             if (currentHero) observer.unobserve(currentHero);
         };
     }, []);
+
+    // Hide the mobile floating social pill when scrolling down, reveal on scroll up or near top
+    useEffect(() => {
+        let rafId = null;
+
+        const evaluateScroll = () => {
+            rafId = null;
+            if (!isMobile) {
+                setIsSocialPillHidden(false);
+                return;
+            }
+
+            const currentY = window.scrollY;
+            const lastY = lastScrollYRef.current;
+
+            if (currentY <= 50) {
+                setIsSocialPillHidden(false);
+                lastScrollYRef.current = currentY;
+            } else if (currentY - lastY > 12 && currentY > 100) {
+                setIsSocialPillHidden(true);
+                lastScrollYRef.current = currentY;
+            } else if (lastY - currentY > 12) {
+                setIsSocialPillHidden(false);
+                lastScrollYRef.current = currentY;
+            }
+        };
+
+        const scheduleEvaluate = () => {
+            if (rafId !== null) return;
+            rafId = requestAnimationFrame(evaluateScroll);
+        };
+
+        scheduleEvaluate();
+        window.addEventListener('scroll', scheduleEvaluate, { passive: true });
+        return () => {
+            if (rafId !== null) cancelAnimationFrame(rafId);
+            window.removeEventListener('scroll', scheduleEvaluate);
+        };
+    }, [isMobile]);
 
     const totalProjectsCount = BlenderProjects.length + UnrealProjects.length + CodingProjects.length + VLSIProjects.length;
 
@@ -373,20 +421,29 @@ const Hero = ({ IsReady }) => {
                         </div>
                     </div>
 
-                    {/* Box 3.2: Social Links Row */}
-                    <div className="grid-cell border-b border-[#cfccb8] py-3 md:py-4 px-6 md:px-8 flex justify-center gap-4 md:gap-6 items-center min-h-[50px] md:min-h-[60px] xl:min-h-[70px] pointer-events-auto">
-                        <a href="https://github.com/Sudip8900" target="_blank" rel="noreferrer" className="liquid-glass-btn w-8 h-8 md:w-9 md:h-9 lg:w-11 lg:h-11 rounded-full flex items-center justify-center active:scale-95">
-                            <Icon icon="mdi:github" width="18" md:width="20" lg:width="22" height="18" md:height="20" lg:height="22" />
-                        </a>
-                        <a href="https://www.linkedin.com/in/sudip-pan-7a3946253" target="_blank" rel="noreferrer" className="liquid-glass-btn w-8 h-8 md:w-9 md:h-9 lg:w-11 lg:h-11 rounded-full flex items-center justify-center active:scale-95">
-                            <Icon icon="mdi:linkedin" width="18" md:width="20" lg:width="22" height="18" md:height="20" lg:height="22" />
-                        </a>
-                        <a href="https://www.instagram.com/sudip_pan00/" target="_blank" rel="noreferrer" className="liquid-glass-btn w-8 h-8 md:w-9 md:h-9 lg:w-11 lg:h-11 rounded-full flex items-center justify-center active:scale-95">
-                            <Icon icon="mdi:instagram" width="18" md:width="20" lg:width="22" height="18" md:height="20" lg:height="22" />
-                        </a>
-                        <a href="https://www.facebook.com/sudip.pan.792/" target="_blank" rel="noreferrer" className="liquid-glass-btn w-8 h-8 md:w-9 md:h-9 lg:w-11 lg:h-11 rounded-full flex items-center justify-center active:scale-95">
-                            <Icon icon="mdi:facebook" width="18" md:width="20" lg:width="22" height="18" md:height="20" lg:height="22" />
-                        </a>
+                    {/* Box 3.2: Social Links Row (Desktop & Tablet only; replaced by left-center floating vertical pill on mobile) */}
+                    <div className="hidden md:flex grid-cell border-b border-orange-700/35 bg-gradient-to-r from-orange-500 to-orange-600 shadow-[inset_0_1px_1px_rgba(255,255,255,0.45)] py-3 md:py-4 px-4 md:px-5 justify-center gap-2.5 sm:gap-3 md:gap-4 items-center min-h-[50px] md:min-h-[60px] xl:min-h-[70px] pointer-events-auto">
+                        {HERO_SOCIAL_LINKS.map((social) => (
+                            <a
+                                key={social.label}
+                                href={social.href}
+                                target="_blank"
+                                rel="noreferrer"
+                                aria-label={social.label}
+                                className="group h-8 md:h-9 lg:h-11 px-[7px] md:px-2 lg:px-[11px] hover:px-3 md:hover:px-3.5 lg:hover:px-4 rounded-full flex items-center justify-center bg-white/20 hover:bg-white text-white hover:text-orange-600 border border-white/45 backdrop-blur-md shadow-[0_6px_16px_-4px_rgba(124,45,18,0.35),inset_0_1px_1px_rgba(255,255,255,0.55)] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-95 shrink-0"
+                                style={{ fontFamily: '"Michroma", sans-serif' }}
+                            >
+                                <Icon
+                                    icon={social.icon}
+                                    className="shrink-0 w-[18px] h-[18px] md:w-5 md:h-5 lg:w-[22px] lg:h-[22px]"
+                                />
+                                <span className="grid grid-cols-[0fr] group-hover:grid-cols-[1fr] group-focus-visible:grid-cols-[1fr] opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-[grid-template-columns,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]">
+                                    <span className="min-w-0 overflow-hidden whitespace-nowrap text-[9px] md:text-[10px] lg:text-[11px] font-extrabold tracking-wider uppercase pl-0 group-hover:pl-1.5 md:group-hover:pl-2 group-focus-visible:pl-2 transition-[padding] duration-300">
+                                        {social.label}
+                                    </span>
+                                </span>
+                            </a>
+                        ))}
                     </div>
 
                     {/* Box 3.3: Description Block */}
@@ -402,6 +459,42 @@ const Hero = ({ IsReady }) => {
                 </div>
 
             </div>
+
+            {/* Mobile Left-Center Floating Vertical Social Media Pill Bar */}
+            {IsReady &&
+                typeof document !== 'undefined' &&
+                createPortal(
+                    <div className="md:hidden fixed left-2.5 top-1/2 -translate-y-1/2 z-40 pointer-events-none select-none">
+                        <aside
+                            aria-label="Social media links"
+                            aria-hidden={isSocialPillHidden}
+                            className={`relative flex flex-col items-center gap-1.5 p-1.5 rounded-full bg-gradient-to-b from-orange-500/90 to-orange-600/92 backdrop-blur-2xl backdrop-saturate-[1.85] border border-white/60 shadow-[0_14px_32px_-8px_rgba(234,88,12,0.5),0_4px_14px_rgba(17,17,17,0.16),inset_0_1px_1px_rgba(255,255,255,0.65)] transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${isSocialPillHidden
+                                ? '-translate-x-[calc(100%+1.5rem)] opacity-0 scale-90 pointer-events-none'
+                                : 'translate-x-0 opacity-100 scale-100 pointer-events-auto'
+                                }`}
+                        >
+                            <div
+                                aria-hidden="true"
+                                className="pointer-events-none absolute top-2 bottom-2 left-[1px] w-[1px] rounded-full bg-gradient-to-b from-transparent via-white/75 to-transparent"
+                            />
+                            {HERO_SOCIAL_LINKS.map((social) => (
+                                <a
+                                    key={social.label}
+                                    href={social.href}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    tabIndex={isSocialPillHidden ? -1 : 0}
+                                    aria-label={social.label}
+                                    title={social.label}
+                                    className="w-8 h-8 rounded-full flex items-center justify-center bg-white/20 hover:bg-white active:bg-white text-white hover:text-orange-600 active:text-orange-600 border border-white/45 backdrop-blur-md shadow-[0_4px_12px_-3px_rgba(124,45,18,0.35),inset_0_1px_1px_rgba(255,255,255,0.55)] transition-all duration-200 active:scale-90"
+                                >
+                                    <Icon icon={social.icon} width="17" height="17" />
+                                </a>
+                            ))}
+                        </aside>
+                    </div>,
+                    document.body
+                )}
 
         </section>
     );

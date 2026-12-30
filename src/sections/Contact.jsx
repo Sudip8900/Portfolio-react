@@ -4,8 +4,6 @@ import { useGSAP } from '@gsap/react';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { socials, contactMarqueItems } from '../constants';
 import Marque from '../componnts/Marque';
-import Magnetic from '../componnts/Magnetic.jsx';
-import InteractiveCard from '../componnts/InteractiveCard.jsx';
 import { Icon } from '@iconify/react';
 import DrawText from '../componnts/DrawText';
 

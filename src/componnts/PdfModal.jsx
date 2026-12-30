@@ -1,11 +1,15 @@
 import React, { useCallback, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
+import { useLenis } from 'lenis/react';
 import { Icon } from '@iconify/react';
 import gsap from 'gsap';
+import { lockPageScroll } from '../utils/scrollLock';
 
 const PdfModal = ({ pdfUrl, onClose }) => {
     const backdropRef = useRef(null);
     const modalRef = useRef(null);
     const isClosingRef = useRef(false);
+    const lenis = useLenis();
 
     const handleClose = useCallback(() => {
         if (isClosingRef.current) return;
@@ -49,8 +53,7 @@ const PdfModal = ({ pdfUrl, onClose }) => {
             }
         };
         window.addEventListener('keydown', handleKeyDown);
-        // Lock body scroll while modal is open
-        document.body.style.overflow = 'hidden';
+        const unlockScroll = lockPageScroll(lenis);
 
         if (backdropRef.current && modalRef.current) {
             gsap.fromTo(
@@ -75,24 +78,26 @@ const PdfModal = ({ pdfUrl, onClose }) => {
 
         return () => {
             window.removeEventListener('keydown', handleKeyDown);
-            document.body.style.overflow = 'unset';
+            unlockScroll();
         };
-    }, [pdfUrl, handleClose]);
+    }, [pdfUrl, handleClose, lenis]);
 
-    if (!pdfUrl) return null;
+    if (!pdfUrl || typeof document === 'undefined') return null;
 
     // Remove forced toolbar params to prevent browser PDF viewers from displaying white/grey toolbar bars at the bottom
     const formattedUrl = pdfUrl.includes('#') ? pdfUrl : `${pdfUrl}#toolbar=0&navpanes=0`;
 
-    return (
+    return createPortal(
         <div
             ref={backdropRef}
-            className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/80 backdrop-blur-md p-2 sm:p-4 md:p-8"
+            data-lenis-prevent
+            className="fixed inset-0 z-[10100] flex items-center justify-center bg-black/80 backdrop-blur-md p-2 sm:p-4 md:p-8"
             onClick={handleClose}
         >
             <div
                 ref={modalRef}
-                className="w-full max-w-6xl h-[94vh] sm:h-[90vh] border-2 border-orange-600/40 bg-[#111111] flex flex-col relative shadow-2xl overflow-hidden"
+                data-lenis-prevent
+                className="scroll-container overscroll-contain w-full max-w-6xl h-[94vh] sm:h-[90vh] border-2 border-orange-600/40 bg-[#111111] flex flex-col relative shadow-2xl overflow-hidden"
                 onClick={(e) => e.stopPropagation()}
             >
                 {/* Header Control Bar */}
@@ -148,7 +153,8 @@ const PdfModal = ({ pdfUrl, onClose }) => {
                     />
                 </div>
             </div>
-        </div>
+        </div>,
+        document.body
     );
 };
 

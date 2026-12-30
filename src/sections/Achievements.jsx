@@ -1,10 +1,19 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { useLenis } from 'lenis/react';
 import { achievementsData } from '../constants';
 import { gsap } from 'gsap';
 import { useGSAP } from '@gsap/react';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { Icon } from '@iconify/react';
-import { computeBentoLayout, BENTO_COL_SPAN, BENTO_ROW_SPAN } from '../utils/bentoLayout';
+import {
+  computeBentoLayout,
+  BENTO_COL_SPAN,
+  BENTO_ROW_SPAN,
+  animateBentoModalOpen,
+  animateBentoModalClose,
+} from '../utils/bentoLayout';
+import { lockPageScroll } from '../utils/scrollLock';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -14,21 +23,72 @@ const Achievements = () => {
   const lineRef = useRef(null);
   const [activeId, setActiveId] = useState(achievementsData[0]?.id ?? null);
   const [previewItem, setPreviewItem] = useState(null);
+  const modalOriginRectRef = useRef(null);
+  const modalBackdropRef = useRef(null);
+  const modalCardRef = useRef(null);
+  const isClosingModalRef = useRef(false);
+  const lenis = useLenis();
 
   const { rows, cells } = useMemo(
     () => computeBentoLayout(achievementsData, 'wide'),
     []
   );
 
-  // Close certificate lightbox on Escape
+  const openAchievementModal = (item, cardEl) => {
+    isClosingModalRef.current = false;
+    modalOriginRectRef.current = cardEl ? cardEl.getBoundingClientRect() : null;
+    setActiveId(item.id);
+    setPreviewItem(item);
+  };
+
+  const closeAchievementModal = () => {
+    if (!previewItem || isClosingModalRef.current) return;
+    isClosingModalRef.current = true;
+    animateBentoModalClose(
+      modalBackdropRef.current,
+      modalCardRef.current,
+      modalOriginRectRef.current,
+      () => {
+        isClosingModalRef.current = false;
+        setPreviewItem(null);
+      }
+    );
+  };
+
+  // Animate Bento certificate card expanding forward to the front
+  useLayoutEffect(() => {
+    if (!previewItem) return;
+    animateBentoModalOpen(
+      modalBackdropRef.current,
+      modalCardRef.current,
+      modalOriginRectRef.current
+    );
+  }, [previewItem]);
+
+  // Lock background page scroll (including Lenis) and close certificate lightbox on Escape
   useEffect(() => {
     if (!previewItem) return;
+    const unlockScroll = lockPageScroll(lenis);
+
     const onKeyDown = (e) => {
-      if (e.key === 'Escape') setPreviewItem(null);
+      if (e.key !== 'Escape' || isClosingModalRef.current) return;
+      isClosingModalRef.current = true;
+      animateBentoModalClose(
+        modalBackdropRef.current,
+        modalCardRef.current,
+        modalOriginRectRef.current,
+        () => {
+          isClosingModalRef.current = false;
+          setPreviewItem(null);
+        }
+      );
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [previewItem]);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      unlockScroll();
+    };
+  }, [previewItem, lenis]);
 
   useGSAP(
     () => {
@@ -174,10 +234,7 @@ const Achievements = () => {
                   key={item.id || idx}
                   type="button"
                   onMouseEnter={() => setActiveId(item.id)}
-                  onClick={() => {
-                    setActiveId(item.id);
-                    setPreviewItem(item);
-                  }}
+                  onClick={(e) => openAchievementModal(item, e.currentTarget)}
                   className={`gsap-ach-bento-tile group rounded-xl p-4 sm:p-5 flex text-left cursor-pointer active:scale-[0.99] overflow-hidden gap-4 ${
                     isTallCard
                       ? 'flex-col justify-between min-h-[380px] lg:min-h-0'
@@ -288,47 +345,54 @@ const Achievements = () => {
         </div>
       </div>
 
-      {/* Fullscreen Certificate Preview Modal */}
-      {previewItem && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={previewItem.title}
-          onClick={() => setPreviewItem(null)}
-          className="fixed inset-0 z-[100] bg-black/75 backdrop-blur-md flex items-center justify-center p-4 sm:p-8"
-        >
+      {/* Fullscreen Certificate Preview Modal (Topmost Layer, Scrolls Independently) */}
+      {previewItem &&
+        typeof document !== 'undefined' &&
+        createPortal(
           <div
-            onClick={(e) => e.stopPropagation()}
-            className="relative max-w-4xl w-full rounded-2xl border border-white/25 bg-[#121214]/90 backdrop-blur-2xl p-4 sm:p-5 shadow-2xl flex flex-col gap-4"
+            ref={modalBackdropRef}
+            data-lenis-prevent
+            role="dialog"
+            aria-modal="true"
+            aria-label={previewItem.title}
+            onClick={closeAchievementModal}
+            className="fixed inset-0 z-[10050] bg-black/75 backdrop-blur-md flex items-center justify-center p-4 sm:p-8"
           >
-            <div className="flex items-center justify-between gap-4">
-              <div className="min-w-0">
-                <span className="font-mono text-[10px] tracking-[0.2em] text-orange-500 uppercase font-bold block">
-                  {previewItem.yearEvent || 'ICICET // 2026'}
-                </span>
-                <h3 className="text-sm sm:text-base font-black text-white uppercase tracking-wider truncate mt-0.5">
-                  {previewItem.title}
-                </h3>
+            <div
+              ref={modalCardRef}
+              data-lenis-prevent
+              onClick={(e) => e.stopPropagation()}
+              className="scroll-container overscroll-contain relative max-w-4xl w-full max-h-[90vh] overflow-y-auto rounded-2xl border border-white/25 bg-[#121214]/90 backdrop-blur-2xl p-4 sm:p-5 shadow-2xl flex flex-col gap-4"
+            >
+              <div className="flex items-center justify-between gap-4">
+                <div className="min-w-0">
+                  <span className="font-mono text-[10px] tracking-[0.2em] text-orange-500 uppercase font-bold block">
+                    {previewItem.yearEvent || 'ICICET // 2026'}
+                  </span>
+                  <h3 className="text-sm sm:text-base font-black text-white uppercase tracking-wider truncate mt-0.5">
+                    {previewItem.title}
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={closeAchievementModal}
+                  className="liquid-glass-btn-dark rounded-full px-4 py-1.5 text-xs font-mono font-bold tracking-widest uppercase cursor-pointer shrink-0 active:scale-95"
+                >
+                  CLOSE [ × ]
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={() => setPreviewItem(null)}
-                className="liquid-glass-btn-dark rounded-full px-4 py-1.5 text-xs font-mono font-bold tracking-widest uppercase cursor-pointer shrink-0 active:scale-95"
-              >
-                CLOSE [ × ]
-              </button>
-            </div>
 
-            <div className="w-full max-h-[72vh] rounded-xl overflow-hidden border border-white/15 bg-black flex items-center justify-center">
-              <img
-                src={previewItem.image}
-                alt={previewItem.title}
-                className="w-full h-full max-h-[72vh] object-contain"
-              />
+              <div className="w-full max-h-[72vh] rounded-xl overflow-hidden border border-white/15 bg-black flex items-center justify-center">
+                <img
+                  src={previewItem.image}
+                  alt={previewItem.title}
+                  className="w-full h-full max-h-[72vh] object-contain"
+                />
+              </div>
             </div>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body
+        )}
     </section>
   );
 };

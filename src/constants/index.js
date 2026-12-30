@@ -1,5 +1,3 @@
-import { icon } from "@fortawesome/fontawesome-svg-core";
-
 export const socials = [
     {
         name: "Instagram",
@@ -460,6 +458,7 @@ export const SkillsData = [
             { name: "Blender", icon: "logos:blender", level: 85, desc: "3D hard-surface modeling, game environment creation, texturing, rigging, and animation." },
             { name: "VS Code", icon: "logos:visual-studio-code", level: 95, desc: "Primary IDE for script development, web apps, and config setups." },
             { name: "Visual Studio", icon: "logos:visual-studio", level: 80, desc: "Unreal Engine C++ development, compilation, and code debugging." },
+            { name: "JetBrains Rider", icon: "devicon:rider", level: 85, desc: "Cross-platform C++ and C# IDE for Unreal Engine game development, Blueprint inspection, and debugging." },
             { name: "Figma", icon: "logos:figma", level: 75, desc: "UI/UX wireframing, branding, and interactive design mockups." },
             { name: "Perforce", icon: "simple-icons:perforce", level: 80, desc: "Version control and source code management for collaborative Unreal Engine projects." }
         ]
@@ -477,8 +476,9 @@ export const SkillsData = [
     {
         category: "VLSI / HARDWARE",
         skills: [
-            { name: "Cadence Virtuoso", icon: "fluent:cpu-24-regular", level: 80, desc: "Analog and digital IC layout design, schematic capture, circuit simulation, and DRC/LVS verification." },
-            { name: "Circuit Design", icon: "icon-park-outline:circuit-board", level: 85, desc: "Microelectronic circuit layout, operational amplifiers, and logical gate layouts." },
+            { name: "Cadence Virtuoso", icon: "lucide:cpu", level: 80, desc: "Analog and digital IC layout design, schematic capture, circuit simulation, and DRC/LVS verification." },
+            { name: "Intel ModelSim", icon: "simple-icons:intel", level: 80, desc: "RTL functional verification, HDL testbench simulation, waveform debugging, and timing analysis." },
+            { name: "Circuit Design", icon: "lucide:circuit-board", level: 85, desc: "Microelectronic circuit layout, operational amplifiers, and logical gate layouts." },
             { name: "Verilog HDL", icon: "carbon:code-reference", level: 75, desc: "Hardware description language for digital design modeling and simulation." },
             { name: "ECE Core", icon: "carbon:chip", level: 80, desc: "Electronics and Communication engineering foundations, signal processing, and systems." }
         ]
@@ -640,5 +640,3 @@ export const sectionIcons = {
     achievements: 'carbon:trophy',
     contact: 'carbon:email'
 };
-
-export const unrealStatuses = ["v1.0.4", "STABLE", "LIVE", "TESTING", "STABLE"];

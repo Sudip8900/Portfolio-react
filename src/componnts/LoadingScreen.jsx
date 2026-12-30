@@ -89,8 +89,8 @@ const LoadingScreen = ({ progress, onComplete }) => {
         )
         .fromTo(
           '.hud-subtitle',
-          { opacity: 0, letterSpacing: '0.18em' },
-          { opacity: 1, letterSpacing: '0.07em', duration: 0.4, ease: 'power2.out' },
+          { opacity: 0, y: 4, letterSpacing: '0.11em' },
+          { opacity: 1, y: 0, letterSpacing: '0.07em', duration: 0.4, ease: 'power2.out' },
           '-=0.15'
         );
     }, containerRef);
@@ -183,39 +183,39 @@ const LoadingScreen = ({ progress, onComplete }) => {
       <div className="hud-door-top absolute top-0 left-0 w-full h-1/2 bg-black" />
       <div className="hud-door-bottom absolute bottom-0 left-0 w-full h-1/2 bg-black" />
 
-      {/* Left-Oriented Sci-Fi HUD Stage */}
-      <div className="hud-element relative z-10 flex items-center justify-start w-full pl-4 pr-4 sm:pl-8 sm:pr-6 md:pl-10 md:pr-6 lg:pl-14 lg:pr-8 xl:pl-16 xl:pr-10">
-        <div className="flex items-center justify-start w-full">
-          {/* LEFT SECTION: Vertical endcap + Telemetry box + Horizontal line */}
-          <div className="relative flex items-center shrink-0">
+      {/* Responsive Sci-Fi HUD Stage */}
+      <div className="hud-element relative z-10 flex items-center justify-start w-full px-5 sm:px-[clamp(1.5rem,3.5vw,4rem)] py-4">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center sm:justify-start gap-5 sm:gap-0 w-full max-w-[460px] sm:max-w-none mx-auto sm:mx-0">
+          {/* LEFT SECTION: Vertical endcap + Telemetry box + Horizontal connector */}
+          <div className="relative flex items-center w-full sm:w-auto shrink-0">
             {/* Leftmost vertical line */}
-            <div className="hud-left-vert origin-center w-[1.5px] h-14 sm:h-24 md:h-28 lg:h-32 bg-white" />
+            <div className="hud-left-vert origin-center w-[1.5px] h-14 sm:h-[clamp(5.25rem,9vw,8.5rem)] bg-white shrink-0" />
 
             {/* Horizontal line + floating telemetry readout */}
-            <div className="relative flex items-center">
+            <div className="relative flex items-center flex-1 sm:flex-none min-w-0">
               {/* Telemetry Block positioned above/overlapping the horizontal line */}
-              <div className="hud-telemetry absolute left-1.5 sm:left-2.5 bottom-0 translate-y-[3px] flex flex-col z-10 w-[86px] sm:w-[145px] md:w-[152px] lg:w-[185px] xl:w-[215px]">
+              <div className="hud-telemetry absolute left-2 sm:left-2.5 bottom-0 translate-y-[3px] flex flex-col z-10 w-[184px] sm:w-[clamp(132px,14vw,220px)]">
                 {/* Top label row */}
-                <div className="flex items-baseline justify-between mb-[2px] px-0.5">
+                <div className="flex items-baseline justify-between mb-[2px] px-0.5 gap-2">
                   <span
-                    className="text-[7px] sm:text-[10px] md:text-[11px] lg:text-[12.5px] xl:text-[13.5px] text-white/95 tracking-[0.04em] leading-none font-normal"
+                    className="text-[10px] sm:text-[clamp(0.56rem,0.9vw,0.85rem)] text-white/95 tracking-[0.04em] leading-none font-normal whitespace-nowrap"
                     style={{ fontFamily: '"Michroma", sans-serif' }}
                   >
                     DYMG. 141
                   </span>
-                  <span className="text-[6px] sm:text-[8.5px] md:text-[9px] lg:text-[10px] text-white/80 tracking-[0.05em] leading-none font-mono">
+                  <span className="text-[8.5px] sm:text-[clamp(0.48rem,0.7vw,0.65rem)] text-white/80 tracking-[0.05em] leading-none font-mono whitespace-nowrap">
                     AC [ ]
                   </span>
                 </div>
 
                 {/* Translucent dark gray telemetry strip */}
-                <div className="bg-white/[0.12] px-1 sm:px-1.5 py-[3px] sm:py-[4px] flex items-center justify-between gap-1 sm:gap-2">
-                  <span className="text-[6px] sm:text-[9px] md:text-[9.5px] lg:text-[10.5px] xl:text-[11px] text-[#8c8c8c] font-mono tracking-tight tabular-nums leading-none">
+                <div className="bg-white/[0.12] px-1.5 py-[4px] flex items-center justify-between gap-2">
+                  <span className="text-[9.5px] sm:text-[clamp(0.5rem,0.76vw,0.7rem)] text-[#8c8c8c] font-mono tracking-tight tabular-nums leading-none">
                     {formattedTelemetry}
                   </span>
 
                   {/* Rectangular Progress Bar */}
-                  <div className="w-6 sm:w-11 md:w-12 lg:w-[58px] xl:w-[64px] h-[7px] sm:h-[10px] md:h-[11px] lg:h-[12px] border border-white/75 bg-black/70 p-[1px] shrink-0">
+                  <div className="w-12 sm:w-[clamp(2.4rem,4vw,4.2rem)] h-[10px] sm:h-[clamp(0.55rem,0.85vw,0.78rem)] border border-white/75 bg-black/70 p-[1px] shrink-0">
                     <div
                       className="h-full bg-[#b5b5b5]"
                       style={{ width: `${displayProgress}%` }}
@@ -225,150 +225,151 @@ const LoadingScreen = ({ progress, onComplete }) => {
               </div>
 
               {/* Horizontal connector line */}
-              <div className="hud-left-horiz origin-left h-[1.5px] w-[92px] sm:w-[165px] md:w-[170px] lg:w-[220px] xl:w-[270px] bg-white mr-1.5 sm:mr-3.5 md:mr-4 lg:mr-5" />
+              <div className="hud-left-horiz origin-left h-[1.5px] w-full sm:w-[clamp(108px,14.5vw,270px)] bg-white sm:mr-[clamp(0.65rem,1.4vw,1.35rem)]" />
             </div>
           </div>
 
-          {/* CENTER SECTION: Angled SVG spine + Vertical serial + Schematics */}
-          <div className="relative shrink-0 flex items-center">
-            <svg
-              viewBox="0 0 112 260"
-              className="w-[42px] h-[98px] sm:w-[76px] sm:h-[176px] md:w-[96px] md:h-[222px] lg:w-[116px] lg:h-[268px] xl:w-[132px] xl:h-[306px] overflow-visible"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
-            >
-              {/* Main angled spine */}
-              <path
-                ref={spinePathRef}
-                d="M 54 12 L 54 40 L 20 74 L 20 186 L 54 220 L 54 248"
-                stroke="#ffffff"
-                strokeWidth="1.75"
-                strokeLinecap="square"
-                strokeLinejoin="miter"
-              />
-
-              {/* Vertical serial number along left of spine */}
-              <text
-                x="11"
-                y="130"
-                transform="rotate(90 11 130)"
-                textAnchor="middle"
-                fill="#b8b8b8"
-                fontSize="8.5"
-                letterSpacing="1.6"
-                className="hud-serial font-mono"
+          {/* CENTER + RIGHT WRAPPER: Keeps Spine paired cleanly with Title on both mobile & desktop */}
+          <div className="flex items-center w-full sm:w-auto sm:flex-1 min-w-0">
+            {/* CENTER SECTION: Angled SVG spine + Vertical serial + Schematics */}
+            <div className="relative shrink-0 flex items-center">
+              <svg
+                viewBox="0 0 112 260"
+                className="w-[46px] h-[106px] sm:w-[clamp(64px,7.2vw,136px)] sm:h-[clamp(148px,16.7vw,314px)] max-h-[38vh] sm:max-h-[46vh] overflow-visible"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
               >
-                6804514·63039589
-              </text>
+                {/* Main angled spine */}
+                <path
+                  ref={spinePathRef}
+                  d="M 54 12 L 54 40 L 20 74 L 20 186 L 54 220 L 54 248"
+                  stroke="#ffffff"
+                  strokeWidth="1.75"
+                  strokeLinecap="square"
+                  strokeLinejoin="miter"
+                />
 
-              {/* Top Schematic Icon */}
-              <g className="hud-schematic">
-                <line x1="62" y1="16" x2="62" y2="38" stroke="#ffffff" strokeWidth="1.5" />
-                <polygon
-                  points="66,17 79,23 79,31 66,37"
-                  stroke="#ffffff"
-                  strokeWidth="1.4"
-                  fill="none"
-                />
-                <rect
-                  x="79"
-                  y="23"
-                  width="8"
-                  height="8"
-                  stroke="#ffffff"
-                  strokeWidth="1.3"
-                  fill="none"
-                />
-                {/* Upper branch */}
-                <polyline
-                  points="83,23 83,13 94,13"
-                  stroke="#ffffff"
-                  strokeWidth="1.2"
-                  fill="none"
-                />
-                <rect
-                  x="94"
-                  y="9"
-                  width="6"
-                  height="8"
-                  stroke="#ffffff"
-                  strokeWidth="1.2"
-                  fill="none"
-                />
-                {/* Lower branch */}
-                <polyline
-                  points="83,31 83,41 94,41"
-                  stroke="#ffffff"
-                  strokeWidth="1.2"
-                  fill="none"
-                />
-                <rect
-                  x="94"
-                  y="37"
-                  width="6"
-                  height="8"
-                  stroke="#ffffff"
-                  strokeWidth="1.2"
-                  fill="none"
-                />
+                {/* Vertical serial number along left of spine */}
                 <text
-                  x="86"
-                  y="29.5"
-                  fill="#ffffff"
-                  fontSize="6.5"
-                  className="font-mono"
+                  x="11"
+                  y="130"
+                  transform="rotate(90 11 130)"
+                  textAnchor="middle"
+                  fill="#b8b8b8"
+                  fontSize="8.5"
+                  letterSpacing="1.6"
+                  className="hud-serial font-mono"
                 >
-                  AC [ ]
+                  6804514·63039589
                 </text>
-              </g>
 
-              {/* Bottom Schematic Icon */}
-              <g className="hud-schematic">
-                <line x1="68" y1="222" x2="68" y2="244" stroke="#ffffff" strokeWidth="1.4" />
-                <polygon
-                  points="72,223 81,233 72,243"
-                  stroke="#ffffff"
-                  strokeWidth="1.3"
-                  fill="none"
-                />
-                <circle cx="83" cy="233" r="2.3" fill="#ffffff" />
-              </g>
-            </svg>
-          </div>
+                {/* Top Schematic Icon */}
+                <g className="hud-schematic">
+                  <line x1="62" y1="16" x2="62" y2="38" stroke="#ffffff" strokeWidth="1.5" />
+                  <polygon
+                    points="66,17 79,23 79,31 66,37"
+                    stroke="#ffffff"
+                    strokeWidth="1.4"
+                    fill="none"
+                  />
+                  <rect
+                    x="79"
+                    y="23"
+                    width="8"
+                    height="8"
+                    stroke="#ffffff"
+                    strokeWidth="1.3"
+                    fill="none"
+                  />
+                  {/* Upper branch */}
+                  <polyline
+                    points="83,23 83,13 94,13"
+                    stroke="#ffffff"
+                    strokeWidth="1.2"
+                    fill="none"
+                  />
+                  <rect
+                    x="94"
+                    y="9"
+                    width="6"
+                    height="8"
+                    stroke="#ffffff"
+                    strokeWidth="1.2"
+                    fill="none"
+                  />
+                  {/* Lower branch */}
+                  <polyline
+                    points="83,31 83,41 94,41"
+                    stroke="#ffffff"
+                    strokeWidth="1.2"
+                    fill="none"
+                  />
+                  <rect
+                    x="94"
+                    y="37"
+                    width="6"
+                    height="8"
+                    stroke="#ffffff"
+                    strokeWidth="1.2"
+                    fill="none"
+                  />
+                  <text
+                    x="86"
+                    y="29.5"
+                    fill="#ffffff"
+                    fontSize="6.5"
+                    className="font-mono"
+                  >
+                    AC [ ]
+                  </text>
+                </g>
 
-          {/* RIGHT SECTION: Name + Main Title + Subtitle */}
-          <div className="flex flex-col justify-center ml-0.5 sm:ml-2 md:ml-3 shrink-0">
-            <span
-              className="hud-name mb-1 sm:mb-2 md:mb-2.5 text-white/80 tracking-[0.2em] uppercase leading-none whitespace-nowrap"
-              style={{
-                fontFamily: '"Bruno Ace SC", "Michroma", sans-serif',
-                fontSize: 'clamp(0.55rem, 1.35vw, 1.4rem)',
-              }}
-            >
-              SUDIP PAN
-            </span>
-            <h1
-              className="flex items-baseline font-normal tracking-[0.03em] leading-none uppercase"
-              style={{
-                fontFamily: '"Bruno Ace SC", "Michroma", sans-serif',
-                fontSize: 'clamp(1.55rem, 6.2vw, 7.5rem)',
-              }}
-            >
-              {PORTFOLIO_LETTERS.map((item, idx) => (
-                <span key={idx} className={`hud-title-char inline-block ${item.colorClass}`}>
-                  {item.char}
-                </span>
-              ))}
-            </h1>
-            <p
-              className="hud-subtitle mt-1.5 sm:mt-3 md:mt-4 text-[#8c8c8c] tracking-[0.07em] uppercase leading-none whitespace-nowrap"
-              style={{
-                fontFamily: '"Bruno Ace SC", "Michroma", sans-serif',
-                fontSize: 'clamp(0.45rem, 1.15vw, 1.2rem)',
-              }}
-            >
-              EVERY FRAME TELLS A STORY. EVERY SYSTEM BRINGS IT TO LIFE
-            </p>
+                {/* Bottom Schematic Icon */}
+                <g className="hud-schematic">
+                  <line x1="68" y1="222" x2="68" y2="244" stroke="#ffffff" strokeWidth="1.4" />
+                  <polygon
+                    points="72,223 81,233 72,243"
+                    stroke="#ffffff"
+                    strokeWidth="1.3"
+                    fill="none"
+                  />
+                  <circle cx="83" cy="233" r="2.3" fill="#ffffff" />
+                </g>
+              </svg>
+            </div>
+
+            {/* RIGHT SECTION: Name + Main Title + Subtitle */}
+            <div className="flex flex-col justify-center ml-2.5 sm:ml-[clamp(0.5rem,1.2vw,1.1rem)] min-w-0 flex-1">
+              <span
+                className="hud-name mb-1.5 sm:mb-[clamp(0.35rem,0.8vw,0.75rem)] text-white/80 tracking-[0.2em] uppercase leading-none whitespace-nowrap"
+                style={{
+                  fontFamily: '"Bruno Ace SC", "Michroma", sans-serif',
+                  fontSize: 'clamp(0.65rem, 2.7vw, 1.35rem)',
+                }}
+              >
+                SUDIP PAN
+              </span>
+              <h1
+                className="flex items-baseline font-normal tracking-[0.03em] leading-none uppercase text-[clamp(1.45rem,7.8vw,2.75rem)] sm:text-[clamp(2rem,5.5vw,7.5rem)]"
+                style={{
+                  fontFamily: '"Bruno Ace SC", "Michroma", sans-serif',
+                }}
+              >
+                {PORTFOLIO_LETTERS.map((item, idx) => (
+                  <span key={idx} className={`hud-title-char inline-block ${item.colorClass}`}>
+                    {item.char}
+                  </span>
+                ))}
+              </h1>
+              <p
+                className="hud-subtitle mt-2 sm:mt-[clamp(0.5rem,1vw,1.1rem)] text-[#8c8c8c] tracking-[0.07em] uppercase leading-[1.45] lg:leading-none whitespace-normal lg:whitespace-nowrap text-[clamp(0.56rem,2.15vw,0.76rem)] sm:text-[clamp(0.56rem,1.02vw,1.18rem)]"
+                style={{
+                  fontFamily: '"Bruno Ace SC", "Michroma", sans-serif',
+                }}
+              >
+                EVERY FRAME TELLS A STORY. EVERY SYSTEM BRINGS IT TO LIFE
+              </p>
+            </div>
           </div>
         </div>
       </div>

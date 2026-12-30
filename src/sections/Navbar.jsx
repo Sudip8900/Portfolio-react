@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useLenis } from 'lenis/react';
 import { Icon } from '@iconify/react';
 import { useGSAP } from '@gsap/react';
@@ -6,6 +7,7 @@ import gsap from 'gsap';
 import Magnetic from '../componnts/Magnetic.jsx';
 import PdfModal from '../componnts/PdfModal.jsx';
 import { sectionsList, sectionIcons, resumes } from '../constants';
+import { lockPageScroll } from '../utils/scrollLock';
 
 const createBounceScrollEasing = (startY, targetY, maxScroll) => {
   const delta = Math.abs(targetY - startY);
@@ -134,6 +136,12 @@ const Navbar = ({ IsReady }) => {
   const closeResumeMenu = useCallback(() => {
     setIsResumeOpen(false);
   }, []);
+
+  // Lock background page scroll while mobile Resume pop-up is open
+  useEffect(() => {
+    if (!isResumeMounted || window.innerWidth >= 768) return;
+    return lockPageScroll(lenis);
+  }, [isResumeMounted, lenis]);
 
   // Close resume dropdown / mobile popup on outside click or Escape key
   useEffect(() => {
@@ -460,10 +468,11 @@ const Navbar = ({ IsReady }) => {
         onComplete: finishNav,
       });
     } else {
-      const startTime = performance.now();
+      let startTime = null;
       const durationMs = durationSec * 1000;
       const step = (now) => {
         if (navTokenRef.current !== token) return;
+        if (startTime === null) startTime = now;
         const progress = Math.min(1, (now - startTime) / durationMs);
         const eased = easing(progress);
         window.scrollTo(0, startY + (targetY - startY) * eased);
@@ -752,96 +761,101 @@ const Navbar = ({ IsReady }) => {
       </nav>
 
       {/* Mobile Resume Pop-up Modal (< md) */}
-      {isResumeMounted && (
-        <div
-          ref={resumeBackdropRef}
-          className={`md:hidden fixed inset-0 z-[9990] flex items-center justify-center bg-black/45 backdrop-blur-sm p-4 ${isResumeOpen ? 'pointer-events-auto' : 'pointer-events-none'
-            }`}
-          onClick={closeResumeMenu}
-          role="dialog"
-          aria-modal="true"
-          aria-label="Available Resumes"
-        >
+      {isResumeMounted &&
+        typeof document !== 'undefined' &&
+        createPortal(
           <div
-            ref={resumePopupRef}
-            onClick={(e) => e.stopPropagation()}
-            className="w-[min(92vw,360px)] rounded-3xl p-5 border border-white/80 backdrop-blur-2xl backdrop-saturate-[1.85] relative overflow-hidden"
-            style={{
-              background:
-                'linear-gradient(145deg, rgba(255, 255, 255, 0.9) 0%, rgba(244, 242, 238, 0.82) 100%)',
-              boxShadow:
-                '0 28px 60px -12px rgba(17, 17, 17, 0.35), inset 0 1px 1px rgba(255, 255, 255, 0.98)',
-              fontFamily: '"Michroma", sans-serif',
-            }}
+            ref={resumeBackdropRef}
+            data-lenis-prevent
+            className={`md:hidden fixed inset-0 z-[10040] flex items-center justify-center bg-black/45 backdrop-blur-sm p-4 ${isResumeOpen ? 'pointer-events-auto' : 'pointer-events-none'
+              }`}
+            onClick={closeResumeMenu}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Available Resumes"
           >
-            {/* Specular Highlight */}
             <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-x-8 top-[1px] h-[1px] rounded-full bg-gradient-to-r from-transparent via-white to-transparent"
-            />
+              ref={resumePopupRef}
+              data-lenis-prevent
+              onClick={(e) => e.stopPropagation()}
+              className="scroll-container overscroll-contain w-[min(92vw,360px)] max-h-[85vh] overflow-y-auto rounded-3xl p-5 border border-white/80 backdrop-blur-2xl backdrop-saturate-[1.85] relative"
+              style={{
+                background:
+                  'linear-gradient(145deg, rgba(255, 255, 255, 0.9) 0%, rgba(244, 242, 238, 0.82) 100%)',
+                boxShadow:
+                  '0 28px 60px -12px rgba(17, 17, 17, 0.35), inset 0 1px 1px rgba(255, 255, 255, 0.98)',
+                fontFamily: '"Michroma", sans-serif',
+              }}
+            >
+              {/* Specular Highlight */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-8 top-[1px] h-[1px] rounded-full bg-gradient-to-r from-transparent via-white to-transparent"
+              />
 
-            <div className="flex items-center justify-between gap-3 mb-4 pb-3 border-b border-[#111111]/10">
-              <div>
-                <p className="text-[8.5px] font-bold tracking-[0.22em] uppercase text-orange-600 mb-0.5">
-                  DOCUMENTS
-                </p>
-                <h2 className="text-sm font-black tracking-[0.12em] uppercase text-[#111111]">
-                  AVAILABLE RESUMES
-                </h2>
-              </div>
-              <button
-                type="button"
-                onClick={closeResumeMenu}
-                aria-label="Close resume pop-up"
-                className="liquid-glass-btn w-9 h-9 rounded-full flex items-center justify-center cursor-pointer active:scale-95 shrink-0"
-              >
-                <Icon icon="lucide:x" width="16" height="16" />
-              </button>
-            </div>
-
-            <div className="flex flex-col gap-2.5">
-              {resumes.map((resume) => (
-                <div
-                  key={resume.id}
-                  className="liquid-glass-btn rounded-2xl p-2 flex items-center gap-2"
-                >
-                  <button
-                    type="button"
-                    onClick={() => {
-                      closeResumeMenu();
-                      setPreviewPdf(resume.path);
-                    }}
-                    className="flex-1 flex items-center gap-3 px-2 py-2 text-left cursor-pointer min-w-0 active:scale-[0.99]"
-                  >
-                    <span className="w-9 h-9 rounded-xl bg-orange-500 text-white flex items-center justify-center shrink-0 shadow-[0_4px_12px_rgba(234,88,12,0.35)]">
-                      <Icon icon="lucide:file-text" width="17" height="17" />
-                    </span>
-                    <div className="min-w-0">
-                      <p className="text-[11px] font-bold tracking-[0.08em] uppercase text-[#111111] truncate">
-                        {resume.label}
-                      </p>
-                      <p className="text-[8.5px] tracking-[0.14em] uppercase text-[#111111]/55 mt-0.5">
-                        TAP TO PREVIEW
-                      </p>
-                    </div>
-                  </button>
-
-                  <a
-                    href={resume.path}
-                    download
-                    onClick={(e) => e.stopPropagation()}
-                    aria-label={`Download ${resume.label}`}
-                    title={`Download ${resume.label}`}
-                    className="w-9 h-9 rounded-xl bg-[#111111]/5 hover:bg-orange-500 hover:text-white text-[#111111]/75 flex items-center justify-center shrink-0 transition-colors"
-                  >
-                    <Icon icon="lucide:download" width="16" height="16" />
-                  </a>
+              <div className="flex items-center justify-between gap-3 mb-4 pb-3 border-b border-[#111111]/10">
+                <div>
+                  <p className="text-[8.5px] font-bold tracking-[0.22em] uppercase text-orange-600 mb-0.5">
+                    DOCUMENTS
+                  </p>
+                  <h2 className="text-sm font-black tracking-[0.12em] uppercase text-[#111111]">
+                    AVAILABLE RESUMES
+                  </h2>
                 </div>
-              ))}
+                <button
+                  type="button"
+                  onClick={closeResumeMenu}
+                  aria-label="Close resume pop-up"
+                  className="liquid-glass-btn w-9 h-9 rounded-full flex items-center justify-center cursor-pointer active:scale-95 shrink-0"
+                >
+                  <Icon icon="lucide:x" width="16" height="16" />
+                </button>
+              </div>
+
+              <div className="flex flex-col gap-2.5">
+                {resumes.map((resume) => (
+                  <div
+                    key={resume.id}
+                    className="liquid-glass-btn rounded-2xl p-2 flex items-center gap-2"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => {
+                        closeResumeMenu();
+                        setPreviewPdf(resume.path);
+                      }}
+                      className="flex-1 flex items-center gap-3 px-2 py-2 text-left cursor-pointer min-w-0 active:scale-[0.99]"
+                    >
+                      <span className="w-9 h-9 rounded-xl bg-orange-500 text-white flex items-center justify-center shrink-0 shadow-[0_4px_12px_rgba(234,88,12,0.35)]">
+                        <Icon icon="lucide:file-text" width="17" height="17" />
+                      </span>
+                      <div className="min-w-0">
+                        <p className="text-[11px] font-bold tracking-[0.08em] uppercase text-[#111111] truncate">
+                          {resume.label}
+                        </p>
+                        <p className="text-[8.5px] tracking-[0.14em] uppercase text-[#111111]/55 mt-0.5">
+                          TAP TO PREVIEW
+                        </p>
+                      </div>
+                    </button>
+
+                    <a
+                      href={resume.path}
+                      download
+                      onClick={(e) => e.stopPropagation()}
+                      aria-label={`Download ${resume.label}`}
+                      title={`Download ${resume.label}`}
+                      className="w-9 h-9 rounded-xl bg-[#111111]/5 hover:bg-orange-500 hover:text-white text-[#111111]/75 flex items-center justify-center shrink-0 transition-colors"
+                    >
+                      <Icon icon="lucide:download" width="16" height="16" />
+                    </a>
+                  </div>
+                ))}
+              </div>
             </div>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body
+        )}
 
       {/* Resume PDF Preview Modal */}
       <PdfModal pdfUrl={previewPdf} onClose={() => setPreviewPdf(null)} />
