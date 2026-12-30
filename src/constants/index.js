@@ -253,6 +253,12 @@ export const UnrealProjects = [
         Link: "https://youtu.be/9GMp7XXBZYw",
         description: `The Free Flow Combat System has been polished and refined to enhance responsiveness, fluidity, and player control during combat interactions. The system now features improved animation blending, hit detection accuracy, and dynamic combat transitions between melee and ranged attacks.`,
     },
+    {
+        id: 10,
+        name: "Free Flow Combat System: Distance Based Animation Selection and Animation Shuffling",
+        Link: "https://youtu.be/8B9YRjWv-sc",
+        description: `The Free Flow Combat System has been enhanced with distance-based animation selection and animation shuffling to create more dynamic and responsive combat interactions. The system now evaluates the distance between the player and the target to determine the appropriate attack animation, allowing for context-sensitive combat moves. Additionally, animation shuffling introduces variability in attack sequences, preventing repetitive combat patterns and enhancing the overall gameplay experience.`,
+    },
 ];
 
 export const CodingProjects = [
