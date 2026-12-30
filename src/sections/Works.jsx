@@ -115,6 +115,7 @@ const PreviewIframe = ({ videoId }) => {
 const TypewriterInner = ({
   text = '',
   msPerChar = 24,
+  startDelayMs = 0,
   cursorClassName = 'bg-red-500',
   syncScroll = false,
 }) => {
@@ -133,23 +134,27 @@ const TypewriterInner = ({
     }
 
     isTypingRef.current = true;
-    const timer = setInterval(() => {
-      setCharCount((prev) => {
-        const next = prev + 1;
-        if (next >= text.length) {
-          isTypingRef.current = false;
-          clearInterval(timer);
-          return text.length;
-        }
-        return next;
-      });
-    }, msPerChar);
+    let timer = null;
+    const startTimer = setTimeout(() => {
+      timer = setInterval(() => {
+        setCharCount((prev) => {
+          const next = prev + 1;
+          if (next >= text.length) {
+            isTypingRef.current = false;
+            clearInterval(timer);
+            return text.length;
+          }
+          return next;
+        });
+      }, msPerChar);
+    }, startDelayMs);
 
     return () => {
       isTypingRef.current = false;
-      clearInterval(timer);
+      clearTimeout(startTimer);
+      if (timer) clearInterval(timer);
     };
-  }, [text, msPerChar, prefersReducedMotion]);
+  }, [text, msPerChar, startDelayMs, prefersReducedMotion]);
 
   // Synchronize closest scrollable host seamlessly with newly typed overflow lines
   useEffect(() => {
@@ -1204,17 +1209,13 @@ const Works = () => {
             aria-modal="true"
             aria-label={activeMeta.archiveTitle}
             onClick={closeMobilePopup}
-            className="fixed inset-0 z-[10050] bg-black/65 backdrop-blur-md flex items-center justify-center p-3 sm:p-6"
+            className="fixed inset-0 z-[10050] bg-black/72 md:bg-black/62 md:backdrop-blur-sm flex items-center justify-center p-3 sm:p-6"
           >
             <div
               ref={mobilePopupCardRef}
               data-lenis-prevent
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-lg h-[80vh] max-h-[660px] rounded-2xl border border-white/80 backdrop-blur-2xl backdrop-saturate-[1.85] flex flex-col overflow-hidden relative shadow-2xl"
-              style={{
-                background:
-                  'linear-gradient(145deg, rgba(255, 255, 255, 0.9) 0%, rgba(244, 242, 238, 0.84) 100%)',
-              }}
+              className="w-full max-w-lg h-[80vh] max-h-[660px] rounded-2xl border border-white/80 bg-[#f6f4f0] flex flex-col overflow-hidden relative shadow-2xl"
             >
               {/* Top Orange Accent Bar */}
               <div className="h-[3px] w-full bg-orange-600 shrink-0" />
@@ -1244,6 +1245,7 @@ const Works = () => {
                     text={activeMeta.description}
                     restartKey={renderedCell}
                     msPerChar={20}
+                    startDelayMs={300}
                     cursorClassName="bg-orange-600"
                   />
                 </p>

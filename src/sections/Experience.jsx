@@ -478,13 +478,13 @@ const Experience = () => {
             aria-modal="true"
             aria-label={selectedExp.role}
             onClick={closeExperienceModal}
-            className="fixed inset-0 z-[10050] bg-black/70 backdrop-blur-md flex items-center justify-center p-4 sm:p-8"
+            className="fixed inset-0 z-[10050] bg-black/75 md:bg-black/65 md:backdrop-blur-sm flex items-center justify-center p-4 sm:p-8"
           >
             <div
               ref={modalCardRef}
               data-lenis-prevent
               onClick={(e) => e.stopPropagation()}
-              className="scroll-container overscroll-contain relative max-w-3xl w-full max-h-[88vh] overflow-y-auto rounded-2xl border border-white/25 bg-[#121214]/92 backdrop-blur-2xl p-5 sm:p-6 shadow-2xl flex flex-col gap-4 text-[#eae8e4]"
+              className="scroll-container overscroll-contain relative max-w-3xl w-full max-h-[88vh] overflow-y-auto rounded-2xl border border-white/25 bg-[#121214]/96 md:bg-[#121214]/92 md:backdrop-blur-xl p-5 sm:p-6 shadow-2xl flex flex-col gap-4 text-[#eae8e4]"
             >
               <div className="flex items-start justify-between gap-4">
                 <div className="min-w-0">

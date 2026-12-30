@@ -348,5 +348,21 @@ body::before {
       0 14px 30px -6px rgba(234, 88, 12, 0.62),
       inset 0 1px 2px rgba(255, 255, 255, 0.78);
   }
+
+  /* Avoid dozens of stacked backdrop-filter passes on dense list items inside scrollable modals */
+  .scroll-container .liquid-glass-btn,
+  .scroll-container .liquid-glass-btn-dark,
+  .scroll-container .liquid-glass-btn-accent {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .scroll-container .liquid-glass-btn {
+    background: linear-gradient(
+      135deg,
+      rgba(255, 255, 255, 0.92) 0%,
+      rgba(247, 245, 242, 0.88) 100%
+    );
+  }
 }
 

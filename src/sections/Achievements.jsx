@@ -356,13 +356,13 @@ const Achievements = () => {
             aria-modal="true"
             aria-label={previewItem.title}
             onClick={closeAchievementModal}
-            className="fixed inset-0 z-[10050] bg-black/75 backdrop-blur-md flex items-center justify-center p-4 sm:p-8"
+            className="fixed inset-0 z-[10050] bg-black/78 md:bg-black/68 md:backdrop-blur-sm flex items-center justify-center p-4 sm:p-8"
           >
             <div
               ref={modalCardRef}
               data-lenis-prevent
               onClick={(e) => e.stopPropagation()}
-              className="scroll-container overscroll-contain relative max-w-4xl w-full max-h-[90vh] overflow-y-auto rounded-2xl border border-white/25 bg-[#121214]/90 backdrop-blur-2xl p-4 sm:p-5 shadow-2xl flex flex-col gap-4"
+              className="scroll-container overscroll-contain relative max-w-4xl w-full max-h-[90vh] overflow-y-auto rounded-2xl border border-white/25 bg-[#121214]/96 md:bg-[#121214]/90 md:backdrop-blur-xl p-4 sm:p-5 shadow-2xl flex flex-col gap-4"
             >
               <div className="flex items-center justify-between gap-4">
                 <div className="min-w-0">

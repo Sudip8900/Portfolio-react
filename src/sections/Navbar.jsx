@@ -212,22 +212,28 @@ const Navbar = ({ IsReady }) => {
       }
 
       if (backdropEl) {
-        gsap.fromTo(backdropEl, { opacity: 0 }, { opacity: 1, duration: 0.26, ease: 'power2.out' });
+        gsap.set(backdropEl, { willChange: 'opacity' });
+        gsap.fromTo(
+          backdropEl,
+          { opacity: 0 },
+          { opacity: 1, duration: 0.22, ease: 'power2.out', clearProps: 'willChange' }
+        );
       }
 
       if (popupEl) {
+        gsap.set(popupEl, { willChange: 'transform, opacity', force3D: true });
         gsap.fromTo(
           popupEl,
-          { x: originDx, y: originDy, scale: 0.14, opacity: 0.25, borderRadius: '999px' },
+          { x: originDx, y: originDy, scale: 0.24, opacity: 0.35, force3D: true },
           {
             x: 0,
             y: 0,
             scale: 1,
             opacity: 1,
-            borderRadius: '24px',
-            duration: 0.44,
-            ease: 'back.out(1.25)',
-            clearProps: 'borderRadius',
+            duration: 0.34,
+            ease: 'power3.out',
+            force3D: true,
+            clearProps: 'transform,willChange',
           }
         );
       }
@@ -252,16 +258,17 @@ const Navbar = ({ IsReady }) => {
         });
       } else if (!isDesktop && popupEl) {
         if (backdropEl) {
-          gsap.to(backdropEl, { opacity: 0, duration: 0.2, ease: 'power2.in' });
+          gsap.to(backdropEl, { opacity: 0, duration: 0.18, ease: 'power2.in' });
         }
+        gsap.set(popupEl, { willChange: 'transform, opacity', force3D: true });
         gsap.to(popupEl, {
           x: originDx,
           y: originDy,
-          scale: 0.14,
+          scale: 0.24,
           opacity: 0,
-          borderRadius: '999px',
-          duration: 0.24,
+          duration: 0.2,
           ease: 'power2.in',
+          force3D: true,
           onComplete: done,
         });
       } else {
@@ -767,7 +774,7 @@ const Navbar = ({ IsReady }) => {
           <div
             ref={resumeBackdropRef}
             data-lenis-prevent
-            className={`md:hidden fixed inset-0 z-[10040] flex items-center justify-center bg-black/45 backdrop-blur-sm p-4 ${isResumeOpen ? 'pointer-events-auto' : 'pointer-events-none'
+            className={`md:hidden fixed inset-0 z-[10040] flex items-center justify-center bg-black/62 p-4 ${isResumeOpen ? 'pointer-events-auto' : 'pointer-events-none'
               }`}
             onClick={closeResumeMenu}
             role="dialog"
@@ -778,10 +785,8 @@ const Navbar = ({ IsReady }) => {
               ref={resumePopupRef}
               data-lenis-prevent
               onClick={(e) => e.stopPropagation()}
-              className="scroll-container overscroll-contain w-[min(92vw,360px)] max-h-[85vh] overflow-y-auto rounded-3xl p-5 border border-white/80 backdrop-blur-2xl backdrop-saturate-[1.85] relative"
+              className="scroll-container overscroll-contain w-[min(92vw,360px)] max-h-[85vh] overflow-y-auto rounded-3xl p-5 border border-white/80 bg-[#f6f4f0] relative"
               style={{
-                background:
-                  'linear-gradient(145deg, rgba(255, 255, 255, 0.9) 0%, rgba(244, 242, 238, 0.82) 100%)',
                 boxShadow:
                   '0 28px 60px -12px rgba(17, 17, 17, 0.35), inset 0 1px 1px rgba(255, 255, 255, 0.98)',
                 fontFamily: '"Michroma", sans-serif',

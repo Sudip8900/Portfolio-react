@@ -153,48 +153,67 @@ const computeFlipDeltas = (modalEl, originRect) => {
   const targetRect = modalEl.getBoundingClientRect();
   if (!targetRect.width || !targetRect.height) return null;
 
+  const uniformScale = Math.max(
+    0.42,
+    Math.min(0.9, originRect.width / targetRect.width, originRect.height / targetRect.height)
+  );
+
   return {
     dx: originRect.left + originRect.width / 2 - (targetRect.left + targetRect.width / 2),
     dy: originRect.top + originRect.height / 2 - (targetRect.top + targetRect.height / 2),
-    scaleX: Math.max(0.18, Math.min(1, originRect.width / targetRect.width)),
-    scaleY: Math.max(0.18, Math.min(1, originRect.height / targetRect.height)),
+    scale: uniformScale,
   };
 };
 
 /**
- * Animates a pop-up window forward directly from the clicked Bento card's bounding box.
+ * Animates a pop-up window forward directly from the clicked Bento card's bounding box
+ * using GPU-composited transform and opacity only.
  */
 export function animateBentoModalOpen(backdropEl, modalEl, originRect) {
   if (!modalEl) return;
   if (backdropEl) {
     gsap.killTweensOf(backdropEl);
-    gsap.fromTo(backdropEl, { opacity: 0 }, { opacity: 1, duration: 0.28, ease: 'power2.out' });
+    gsap.set(backdropEl, { willChange: 'opacity' });
+    gsap.fromTo(
+      backdropEl,
+      { opacity: 0 },
+      { opacity: 1, duration: 0.22, ease: 'power2.out', clearProps: 'willChange' }
+    );
   }
 
   gsap.killTweensOf(modalEl);
+  gsap.set(modalEl, { willChange: 'transform, opacity', force3D: true });
   const flip = originRect?.width > 0 ? computeFlipDeltas(modalEl, originRect) : null;
 
   if (!flip) {
     gsap.fromTo(
       modalEl,
-      { opacity: 0, scale: 0.88, y: 24 },
-      { opacity: 1, scale: 1, y: 0, duration: 0.38, ease: 'back.out(1.25)', clearProps: 'transform' }
+      { opacity: 0, scale: 0.9, y: 18, force3D: true },
+      {
+        opacity: 1,
+        scale: 1,
+        y: 0,
+        duration: 0.32,
+        ease: 'power3.out',
+        force3D: true,
+        clearProps: 'transform,willChange',
+      }
     );
     return;
   }
 
   gsap.fromTo(
     modalEl,
-    { x: flip.dx, y: flip.dy, scaleX: flip.scaleX, scaleY: flip.scaleY, opacity: 0.72 },
+    { x: flip.dx, y: flip.dy, scale: flip.scale, opacity: 0.6, force3D: true },
     {
       x: 0,
       y: 0,
-      scaleX: 1,
-      scaleY: 1,
+      scale: 1,
       opacity: 1,
-      duration: 0.44,
-      ease: 'back.out(1.2)',
-      clearProps: 'transform',
+      duration: 0.34,
+      ease: 'power3.out',
+      force3D: true,
+      clearProps: 'transform,willChange',
     }
   );
 }
@@ -210,19 +229,22 @@ export function animateBentoModalClose(backdropEl, modalEl, originRect, onComple
 
   if (backdropEl) {
     gsap.killTweensOf(backdropEl);
-    gsap.to(backdropEl, { opacity: 0, duration: 0.22, ease: 'power2.in' });
+    gsap.set(backdropEl, { willChange: 'opacity' });
+    gsap.to(backdropEl, { opacity: 0, duration: 0.18, ease: 'power2.in' });
   }
 
   gsap.killTweensOf(modalEl);
+  gsap.set(modalEl, { willChange: 'transform, opacity', force3D: true });
   const flip = originRect?.width > 0 ? computeFlipDeltas(modalEl, originRect) : null;
 
   if (!flip) {
     gsap.to(modalEl, {
       opacity: 0,
-      scale: 0.88,
-      y: 18,
-      duration: 0.22,
+      scale: 0.9,
+      y: 14,
+      duration: 0.18,
       ease: 'power2.in',
+      force3D: true,
       onComplete,
     });
     return;
@@ -231,11 +253,11 @@ export function animateBentoModalClose(backdropEl, modalEl, originRect, onComple
   gsap.to(modalEl, {
     x: flip.dx,
     y: flip.dy,
-    scaleX: flip.scaleX,
-    scaleY: flip.scaleY,
+    scale: flip.scale,
     opacity: 0,
-    duration: 0.24,
-    ease: 'power3.in',
+    duration: 0.2,
+    ease: 'power2.in',
+    force3D: true,
     onComplete,
   });
 }

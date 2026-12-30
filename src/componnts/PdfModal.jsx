@@ -26,17 +26,19 @@ const PdfModal = ({ pdfUrl, onClose }) => {
                 onClose();
             },
         });
+        gsap.set(modalRef.current, { willChange: 'transform, opacity', force3D: true });
         tl.to(modalRef.current, {
             opacity: 0,
             scale: 0.93,
             y: 16,
-            duration: 0.2,
+            duration: 0.18,
             ease: 'power2.in',
+            force3D: true,
         }).to(
             backdropRef.current,
             {
                 opacity: 0,
-                duration: 0.18,
+                duration: 0.16,
                 ease: 'power2.out',
             },
             '-=0.1'
@@ -56,22 +58,24 @@ const PdfModal = ({ pdfUrl, onClose }) => {
         const unlockScroll = lockPageScroll(lenis);
 
         if (backdropRef.current && modalRef.current) {
+            gsap.set(backdropRef.current, { willChange: 'opacity' });
             gsap.fromTo(
                 backdropRef.current,
                 { opacity: 0 },
-                { opacity: 1, duration: 0.24, ease: 'power2.out' }
+                { opacity: 1, duration: 0.2, ease: 'power2.out', clearProps: 'willChange' }
             );
+            gsap.set(modalRef.current, { willChange: 'transform, opacity', force3D: true });
             gsap.fromTo(
                 modalRef.current,
-                { opacity: 0, scale: 0.92, y: 20, clipPath: 'inset(0 0 12% 0)' },
+                { opacity: 0, scale: 0.92, y: 18, force3D: true },
                 {
                     opacity: 1,
                     scale: 1,
                     y: 0,
-                    clipPath: 'inset(0 0 0% 0)',
-                    duration: 0.36,
-                    ease: 'back.out(1.3)',
-                    clearProps: 'clipPath',
+                    duration: 0.3,
+                    ease: 'power3.out',
+                    force3D: true,
+                    clearProps: 'transform,willChange',
                 }
             );
         }
@@ -91,7 +95,7 @@ const PdfModal = ({ pdfUrl, onClose }) => {
         <div
             ref={backdropRef}
             data-lenis-prevent
-            className="fixed inset-0 z-[10100] flex items-center justify-center bg-black/80 backdrop-blur-md p-2 sm:p-4 md:p-8"
+            className="fixed inset-0 z-[10100] flex items-center justify-center bg-black/84 md:bg-black/78 md:backdrop-blur-sm p-2 sm:p-4 md:p-8"
             onClick={handleClose}
         >
             <div
