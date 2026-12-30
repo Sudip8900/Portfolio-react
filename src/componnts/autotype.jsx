@@ -7,9 +7,11 @@ function AutoType({ subTitle, title, text, Ntextcolor, AnimTextcolor, NtextSize,
   const AutotypeRef = useRef(null);
 
   useGSAP(() => {
-    const tl = gsap.timeline();
+    const children = AutotypeRef.current?.children;
+    if (!children?.length) return;
 
-    tl.from(AutotypeRef.current.children, {
+    const tl = gsap.timeline();
+    tl.from(children, {
       duration: 1,
       opacity: 0,
       y: 80,

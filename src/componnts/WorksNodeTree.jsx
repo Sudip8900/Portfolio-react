@@ -148,12 +148,20 @@ const WorksNodeTree = ({ nodes, activeId, totalCount, onSelect }) => {
         },
       });
 
-      tl.fromTo(
-        '.tree-center-hub',
-        { scale: 0.45, opacity: 0 },
-        { scale: 1, opacity: 1, duration: 0.55, ease: 'back.out(1.6)' }
-      )
-        .to(
+      const centerHub = gsap.utils.toArray('.tree-center-hub');
+      const hexNodes = gsap.utils.toArray('.tree-hex-node, .tree-anchor-cell');
+      const hudMeta = gsap.utils.toArray('.tree-hud-meta');
+      const mobileNodes = gsap.utils.toArray('.tree-mobile-node');
+
+      if (centerHub.length > 0) {
+        tl.fromTo(
+          centerHub,
+          { scale: 0.45, opacity: 0 },
+          { scale: 1, opacity: 1, duration: 0.55, ease: 'back.out(1.6)' }
+        );
+      }
+      if (conduitPaths.length > 0) {
+        tl.to(
           conduitPaths,
           {
             strokeDashoffset: 0,
@@ -162,9 +170,11 @@ const WorksNodeTree = ({ nodes, activeId, totalCount, onSelect }) => {
             ease: 'power2.out',
           },
           '-=0.25'
-        )
-        .fromTo(
-          '.tree-hex-node, .tree-anchor-cell',
+        );
+      }
+      if (hexNodes.length > 0) {
+        tl.fromTo(
+          hexNodes,
           { scale: 0.72, opacity: 0 },
           {
             scale: 1,
@@ -175,19 +185,24 @@ const WorksNodeTree = ({ nodes, activeId, totalCount, onSelect }) => {
             clearProps: 'transform',
           },
           '-=0.35'
-        )
-        .fromTo(
-          '.tree-hud-meta',
+        );
+      }
+      if (hudMeta.length > 0) {
+        tl.fromTo(
+          hudMeta,
           { y: -10, opacity: 0 },
           { y: 0, opacity: 1, duration: 0.4, stagger: 0.08, ease: 'power2.out' },
           '-=0.4'
-        )
-        .fromTo(
-          '.tree-mobile-node',
+        );
+      }
+      if (mobileNodes.length > 0) {
+        tl.fromTo(
+          mobileNodes,
           { y: 16, opacity: 0 },
           { y: 0, opacity: 1, duration: 0.4, stagger: 0.06, ease: 'power2.out' },
           0.1
         );
+      }
     },
     { scope: treeRef }
   );
@@ -385,24 +400,27 @@ const WorksNodeTree = ({ nodes, activeId, totalCount, onSelect }) => {
               key={node.id}
               type="button"
               onClick={() => onSelect(node.id)}
-              className={`tree-mobile-node p-4 border transition-all duration-300 flex flex-col items-center justify-center gap-2 cursor-pointer ${
-                isActive
-                  ? 'bg-[#f4f2ee] border-orange-600'
-                  : 'bg-[#e5e2db]/70 border-[#cfccb8]'
+              className={`tree-mobile-node rounded-2xl p-4 flex flex-col items-center justify-center gap-2 cursor-pointer active:scale-95 ${
+                isActive ? 'liquid-glass-btn-accent' : 'liquid-glass-btn'
               } ${node.id === 'all' ? 'col-span-2' : ''}`}
             >
               <div className="flex items-center gap-2">
-                <Icon icon={node.icon} width="18" className={node.iconClass || 'text-[#111111]'} />
+                <Icon icon={node.icon} width="18" className={isActive ? 'text-white' : (node.iconClass || 'text-[#111111]')} />
                 <span
                   className={`text-xs font-extrabold tracking-widest uppercase ${
-                    isActive ? 'text-orange-600' : 'text-[#111111]'
+                    isActive ? 'text-white' : 'text-[#111111]'
                   }`}
                 >
                   {node.title}
                 </span>
               </div>
-              <ModularDigits value={node.count} className="w-[74px] h-[42px]" />
-              <span className="text-[10px] font-mono tracking-wider text-neutral-600 font-semibold uppercase">
+              <ModularDigits
+                value={node.count}
+                digitColor={isActive ? '#ffffff' : '#1a1a1a'}
+                blendMode={isActive ? 'screen' : 'multiply'}
+                className="w-[74px] h-[42px]"
+              />
+              <span className={`text-[10px] font-mono tracking-wider font-semibold uppercase ${isActive ? 'text-white/90' : 'text-neutral-600'}`}>
                 {node.sublabel}
               </span>
             </button>

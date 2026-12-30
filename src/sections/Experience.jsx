@@ -79,27 +79,26 @@ const CyberResumeCard = ({ onSelectResume }) => (
                 {/* Magnetic Buttons for Resumes (Cyberdeck Stepped Modules) */}
                 <div className="w-full flex flex-col gap-3 relative z-10">
                     {resumes.map((resume) => (
-                        <Magnetic key={resume.id}>
+                        <Magnetic key={resume.id} className="w-full">
                             <div className="block w-full cursor-pointer" onClick={() => onSelectResume(resume.path)}>
                                 <button
                                     type="button"
-                                    style={{ clipPath: MODULE_STEP_CLIP }}
-                                    className="flex flex-row items-center justify-between w-full bg-[#132028] hover:bg-[#ff5a43] text-[#ff6b54] hover:text-[#110808] px-4 pt-3 pb-4 cursor-pointer group/btn transition-colors duration-200 border-t border-[#ff5a43]/35"
+                                    className="liquid-glass-btn-dark rounded-full flex flex-row items-center justify-between w-full px-4 py-3 cursor-pointer group/btn active:scale-95"
                                 >
                                     <div className="flex items-center gap-3 min-w-0">
-                                        <span className="w-6 h-6 bg-[#ff5a43]/15 group-hover/btn:bg-[#110808]/15 flex items-center justify-center shrink-0">
+                                        <span className="w-6 h-6 rounded-full bg-white/10 group-hover/btn:bg-white/20 flex items-center justify-center shrink-0">
                                             <Icon
                                                 icon="carbon:document-view"
                                                 width="15"
                                                 height="15"
-                                                className="text-[#ff5a43] group-hover/btn:text-[#110808] transition-colors"
+                                                className="text-[#ff5a43] group-hover/btn:text-white transition-colors"
                                             />
                                         </span>
                                         <span className="text-[10px] xl:text-xs tracking-widest uppercase font-bold font-sans truncate">
                                             {resume.label}
                                         </span>
                                     </div>
-                                    <span className="font-mono text-[9px] opacity-60 group-hover/btn:opacity-100 shrink-0">
+                                    <span className="font-mono text-[9px] opacity-70 group-hover/btn:opacity-100 shrink-0">
                                         [↗]
                                     </span>
                                 </button>
@@ -124,6 +123,8 @@ const Experience = () => {
     useGSAP(() => {
         // 1. Section Header Reveal Animation
         if (headingRef.current) {
+            const headerBlock = headingRef.current.querySelector('.header-block');
+            const headerChars = headingRef.current.querySelectorAll('.header-char');
             const headerTl = gsap.timeline({
                 scrollTrigger: {
                     trigger: headingRef.current,
@@ -131,28 +132,34 @@ const Experience = () => {
                 }
             });
 
-            headerTl.from(headingRef.current.querySelector('.header-block'), {
-                duration: 0.5,
-                scaleX: 0,
-                opacity: 0,
-                delay: 0.2,
-                transformOrigin: "left center",
-                ease: "power2.out",
-            })
-                .from(headingRef.current.querySelectorAll('.header-char'), {
+            if (headerBlock) {
+                headerTl.from(headerBlock, {
+                    duration: 0.5,
+                    scaleX: 0,
+                    opacity: 0,
+                    delay: 0.2,
+                    transformOrigin: "left center",
+                    ease: "power2.out",
+                });
+            }
+            if (headerChars.length) {
+                headerTl.from(headerChars, {
                     duration: 0.6,
                     opacity: 0,
                     y: 30,
                     rotateX: -90,
                     stagger: 0.03,
                     ease: "back.out(1.7)",
-                }, "-=0.2")
-                .from(lineRef.current, {
+                }, "-=0.2");
+            }
+            if (lineRef.current) {
+                headerTl.from(lineRef.current, {
                     duration: 0.8,
                     scaleX: 0,
                     transformOrigin: "left center",
                     ease: "power3.out",
                 }, "-=0.4");
+            }
         }
 
         // 2. Parallax Scroll Animation for Background Text Watermark
@@ -370,10 +377,10 @@ const Experience = () => {
                                 key={yr}
                                 type="button"
                                 onClick={() => scrollToYear(yr)}
-                                className={`font-mono text-xs font-bold px-2.5 py-1 border transition-colors ${
+                                className={`font-mono text-xs font-bold px-3 py-1 rounded-full cursor-pointer active:scale-95 ${
                                     activeYear === yr
-                                        ? 'bg-[#ff5a43] text-[#140909] border-[#ff5a43]'
-                                        : 'text-[#ff5a43]/70 border-[#ff5a43]/30 hover:border-[#ff5a43]'
+                                        ? 'liquid-glass-btn-accent'
+                                        : 'liquid-glass-btn-dark opacity-85'
                                 }`}
                             >
                                 {yr}
@@ -411,11 +418,10 @@ const Experience = () => {
                                                     key={yr}
                                                     type="button"
                                                     onClick={() => scrollToYear(yr)}
-                                                    style={{ clipPath: MODULE_STEP_CLIP }}
-                                                    className={`w-full px-4 pt-2.5 pb-3.5 flex items-center justify-between transition-all duration-300 cursor-pointer border-t ${
+                                                    className={`w-full px-4 py-3 rounded-2xl flex items-center justify-between cursor-pointer active:scale-95 ${
                                                         isActive
-                                                            ? 'bg-[#ff5a43] text-[#140909] border-[#ff9a8a] translate-x-1'
-                                                            : 'bg-[#132028] text-[#ff5a43]/75 border-[#ff5a43]/30 hover:bg-[#1a2c36] hover:text-[#ff5a43]'
+                                                            ? 'liquid-glass-btn-accent translate-x-1'
+                                                            : 'liquid-glass-btn-dark opacity-90'
                                                     }`}
                                                 >
                                                     <span className="text-2xl xl:text-3xl font-black tracking-tight leading-none font-sans tabular-nums">
@@ -562,6 +568,8 @@ const Experience = () => {
                                                                         <img
                                                                             src={imageSrc}
                                                                             alt={exp.role}
+                                                                            loading="lazy"
+                                                                            decoding="async"
                                                                             className="w-full h-full object-cover grayscale contrast-125 group-hover/img:grayscale-0 group-hover/img:scale-105 transition-all duration-500"
                                                                         />
                                                                     )}

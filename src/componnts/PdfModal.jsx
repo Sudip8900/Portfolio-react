@@ -108,7 +108,7 @@ const PdfModal = ({ pdfUrl, onClose }) => {
                             href={pdfUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="text-[10px] sm:text-xs bg-transparent text-[#eae8e4] border border-white/20 px-2.5 sm:px-3 py-1.5 uppercase tracking-wider font-bold hover:bg-white hover:text-[#111111] transition-all flex items-center gap-1 sm:gap-1.5 cursor-pointer"
+                            className="liquid-glass-btn-dark rounded-full text-[10px] sm:text-xs px-3 sm:px-3.5 py-1.5 uppercase tracking-wider font-bold flex items-center gap-1 sm:gap-1.5 cursor-pointer active:scale-95"
                             title="Open full PDF in new tab"
                         >
                             <Icon icon="carbon:launch" width="14" height="14" className="shrink-0" />
@@ -119,7 +119,7 @@ const PdfModal = ({ pdfUrl, onClose }) => {
                         <a
                             href={pdfUrl}
                             download
-                            className="text-[10px] sm:text-xs bg-orange-600 text-white border border-orange-600 px-2.5 sm:px-3 py-1.5 uppercase tracking-wider font-bold hover:bg-orange-500 transition-all flex items-center gap-1 sm:gap-1.5 cursor-pointer"
+                            className="liquid-glass-btn-accent rounded-full text-[10px] sm:text-xs px-3 sm:px-3.5 py-1.5 uppercase tracking-wider font-bold flex items-center gap-1 sm:gap-1.5 cursor-pointer active:scale-95"
                             title="Download PDF file"
                         >
                             <Icon icon="carbon:cloud-download" width="14" height="14" className="shrink-0" />
@@ -129,7 +129,7 @@ const PdfModal = ({ pdfUrl, onClose }) => {
                         {/* Close Button */}
                         <button
                             onClick={handleClose}
-                            className="text-[10px] sm:text-xs border border-white/20 bg-[#222222] text-[#eae8e4] px-2.5 sm:px-3 py-1.5 uppercase tracking-wider font-bold hover:bg-orange-600 hover:border-orange-600 hover:text-white transition-all cursor-pointer flex items-center gap-1"
+                            className="liquid-glass-btn-dark rounded-full text-[10px] sm:text-xs px-3 sm:px-3.5 py-1.5 uppercase tracking-wider font-bold cursor-pointer flex items-center gap-1 active:scale-95"
                             title="Close preview"
                         >
                             <Icon icon="carbon:close" width="16" height="16" className="shrink-0 sm:hidden" />

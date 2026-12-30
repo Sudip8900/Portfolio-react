@@ -54,6 +54,7 @@ const SegmentedSP = ({ IsReady = false, className = '' }) => {
   useGSAP(
     () => {
       const pieces = gsap.utils.toArray('.gsap-sp-piece');
+      const guides = gsap.utils.toArray('.gsap-sp-guides');
       if (pieces.length > 0) {
         gsap.set(pieces, {
           x: (_, el) => Number(el.dataset.fromX || 0) * 1.35,
@@ -61,7 +62,9 @@ const SegmentedSP = ({ IsReady = false, className = '' }) => {
           opacity: 0,
         });
       }
-      gsap.set('.gsap-sp-guides', { opacity: 0 });
+      if (guides.length > 0) {
+        gsap.set(guides, { opacity: 0 });
+      }
     },
     { scope: containerRef }
   );
@@ -73,30 +76,38 @@ const SegmentedSP = ({ IsReady = false, className = '' }) => {
 
       const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       const pieces = gsap.utils.toArray('.gsap-sp-piece');
+      const guides = gsap.utils.toArray('.gsap-sp-guides');
 
       if (prefersReducedMotion) {
-        gsap.to(pieces, { x: 0, y: 0, opacity: 1, duration: 0.5, ease: 'power2.out' });
-        gsap.to('.gsap-sp-guides', {
-          opacity: (_, el) => Number(el.dataset.targetOpacity || 0.38),
-          duration: 0.5,
-          ease: 'power2.out',
-        });
+        if (pieces.length > 0) {
+          gsap.to(pieces, { x: 0, y: 0, opacity: 1, duration: 0.5, ease: 'power2.out' });
+        }
+        if (guides.length > 0) {
+          gsap.to(guides, {
+            opacity: (_, el) => Number(el.dataset.targetOpacity || 0.38),
+            duration: 0.5,
+            ease: 'power2.out',
+          });
+        }
         return;
       }
 
       const assembleTl = gsap.timeline({ delay: 0.25 });
 
-      assembleTl
-        .to(pieces, {
+      if (pieces.length > 0) {
+        assembleTl.to(pieces, {
           x: 0,
           y: 0,
           opacity: 1,
           duration: 1.25,
           ease: 'power3.out',
           stagger: { amount: 0.45, from: 'edges' },
-        })
-        .to(
-          '.gsap-sp-guides',
+        });
+      }
+
+      if (guides.length > 0) {
+        assembleTl.to(
+          guides,
           {
             opacity: (_, el) => Number(el.dataset.targetOpacity || 0.38),
             duration: 0.7,
@@ -104,6 +115,7 @@ const SegmentedSP = ({ IsReady = false, className = '' }) => {
           },
           0.75
         );
+      }
     },
     { dependencies: [IsReady], scope: containerRef }
   );

@@ -45,7 +45,7 @@ const Contact = () => {
                 setResult("TRANSMISSION FAILED");
                 setIsTransmitting(false);
             }
-        } catch (error) {
+        } catch {
             setResult("NETWORK ERROR");
             setIsTransmitting(false);
         }
@@ -54,6 +54,8 @@ const Contact = () => {
     useGSAP(() => {
         // Section header reveal animation
         if (headingRef.current) {
+            const headerBlock = headingRef.current.querySelector('.header-block');
+            const headerChars = headingRef.current.querySelectorAll('.header-char');
             const headerTl = gsap.timeline({
                 scrollTrigger: {
                     trigger: headingRef.current,
@@ -61,27 +63,33 @@ const Contact = () => {
                 }
             });
 
-            headerTl.from(headingRef.current.querySelector('.header-block'), {
-                duration: 0.5,
-                scaleX: 0,
-                opacity: 0,
-                transformOrigin: "right center",
-                ease: "power2.out",
-            })
-                .from(headingRef.current.querySelectorAll('.header-char'), {
+            if (headerBlock) {
+                headerTl.from(headerBlock, {
+                    duration: 0.5,
+                    scaleX: 0,
+                    opacity: 0,
+                    transformOrigin: "right center",
+                    ease: "power2.out",
+                });
+            }
+            if (headerChars.length) {
+                headerTl.from(headerChars, {
                     duration: 0.6,
                     opacity: 0,
                     y: 30,
                     rotateX: -90,
                     stagger: 0.03,
                     ease: "back.out(1.7)",
-                }, "-=0.2")
-                .from(lineRef.current, {
+                }, "-=0.2");
+            }
+            if (lineRef.current) {
+                headerTl.from(lineRef.current, {
                     duration: 0.8,
                     scaleX: 0,
                     transformOrigin: "right center",
                     ease: "power3.out",
                 }, "-=0.4");
+            }
         }
 
         // Detailed staggered reveal for contact info and form lines
@@ -321,7 +329,7 @@ const Contact = () => {
                                     <button
                                         type="submit"
                                         disabled={isTransmitting}
-                                        className={`px-8 py-4   text-xs uppercase tracking-widest transition-all duration-300 font-bold ${isTransmitting ? 'bg-orange-600/20 text-orange-600 border border-orange-600/30 cursor-not-allowed' : 'bg-[#111111] text-white hover:bg-orange-600 cursor-pointer'}`}
+                                        className={`px-8 py-4 rounded-full text-xs uppercase tracking-widest font-bold active:scale-95 ${isTransmitting ? 'liquid-glass-btn-accent opacity-75 cursor-not-allowed' : 'liquid-glass-btn cursor-pointer'}`}
                                     >
                                         {result || "SEND TERMINAL"}
                                     </button>
@@ -340,6 +348,8 @@ const Contact = () => {
                         <img
                             src="/Images/contact_wireframe.png"
                             alt="Technical Schematic"
+                            loading="lazy"
+                            decoding="async"
                             className="absolute bottom-0 right-0 w-80 h-auto opacity-[0.04] pointer-events-none z-0 gsap-contact-watermark"
                         />
                     </div>

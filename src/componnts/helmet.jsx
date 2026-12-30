@@ -1,4 +1,4 @@
-import React, { useRef, useEffect } from 'react'
+import React, { useRef, useEffect, useLayoutEffect, useMemo } from 'react'
 import { useGLTF } from '@react-three/drei'
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -11,35 +11,36 @@ export function Helmet({ IsReady, wireframeOnly = false, isMobile = false, isExp
   const { nodes, materials } = useGLTF('/Model/sci-fi_helmet (1K).glb');
 
   const explosionFactor = useRef({ value: 0 });
+  const lastAppliedFactorRef = useRef(-1);
   const meshesRef = useRef([]);
 
   // Dedicated wireframe material for wireframeOnly mode
-  const wireframeMaterialOnly = useRef(
-    new THREE.MeshBasicMaterial({
-      color: new THREE.Color('#ea580c'),
-      wireframe: true,
-      transparent: true,
-      opacity: 0.20,
-      depthWrite: true,
-    })
-  ).current;
+  const wireframeMaterialOnly = useMemo(
+    () =>
+      new THREE.MeshBasicMaterial({
+        color: new THREE.Color('#ea580c'),
+        wireframe: true,
+        transparent: true,
+        opacity: 0.20,
+        depthWrite: true,
+      }),
+    []
+  );
 
   // Solid background material to block back-facing wireframe lines
-  const solidBackgroundMaterial = useRef(
-    new THREE.MeshBasicMaterial({
-      color: new THREE.Color('#eae8e4'), // Matches the section background
-      depthWrite: true,
-    })
-  ).current;
+  const solidBackgroundMaterial = useMemo(
+    () =>
+      new THREE.MeshBasicMaterial({
+        color: new THREE.Color('#eae8e4'), // Matches the section background
+        depthWrite: true,
+      }),
+    []
+  );
 
   useEffect(() => {
     return () => {
-      if (wireframeMaterialOnly) {
-        wireframeMaterialOnly.dispose();
-      }
-      if (solidBackgroundMaterial) {
-        solidBackgroundMaterial.dispose();
-      }
+      wireframeMaterialOnly.dispose();
+      solidBackgroundMaterial.dispose();
     };
   }, [wireframeMaterialOnly, solidBackgroundMaterial]);
 
@@ -47,31 +48,34 @@ export function Helmet({ IsReady, wireframeOnly = false, isMobile = false, isExp
   // Normal (0,-1,0) clips everything where y > constant.
   // Animating constant from -5 (entire helmet hidden) → 5 (entire helmet visible)
   // sweeps the reveal cleanly from bottom to top in world space.
-  const clipPlane = useRef(new THREE.Plane(new THREE.Vector3(0, -1, 0), -5)).current;
+  const clipPlane = useMemo(() => new THREE.Plane(new THREE.Vector3(0, -1, 0), -5), []);
 
   // Shared glowing orange wireframe overlay material.
   // polygonOffset pushes it slightly in front of the solid mesh to prevent z-fighting.
-  const wireframeMaterial = useRef(
-    new THREE.MeshBasicMaterial({
-      color: new THREE.Color('#888888'),
-      wireframe: true,
-      transparent: true,
-      opacity: 0,          // starts invisible; will be set by GSAP
-      depthWrite: false,
-      polygonOffset: true,
-      polygonOffsetFactor: -1,
-      polygonOffsetUnits: -1,
-      clippingPlanes: [clipPlane],
-    })
-  ).current;
+  const wireframeMaterial = useMemo(
+    () =>
+      new THREE.MeshBasicMaterial({
+        color: new THREE.Color('#888888'),
+        wireframe: true,
+        transparent: true,
+        opacity: 0,          // starts invisible; will be set by GSAP
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -1,
+        polygonOffsetUnits: -1,
+        clippingPlanes: [clipPlane],
+      }),
+    [clipPlane]
+  );
 
-  // Set initial material states for transition
-  if (materials.helmet && !wireframeOnly) {
-    materials.helmet.transparent = true;
-    if (!IsReady) {
-      materials.helmet.opacity = 0;
-    }
-  }
+  // Set initial material states cleanly outside render
+  useLayoutEffect(() => {
+    if (!materials.helmet || wireframeOnly) return;
+    gsap.set(
+      materials.helmet,
+      IsReady ? { transparent: true } : { transparent: true, opacity: 0 }
+    );
+  }, [materials.helmet, wireframeOnly, IsReady]);
 
   // Initialize directions and original positions once when model is loaded/mounted
   useEffect(() => {
@@ -198,14 +202,16 @@ export function Helmet({ IsReady, wireframeOnly = false, isMobile = false, isExp
     })
 
     // 2. Solid mesh materialises beneath the wireframe overlay
-    .to(materials.helmet, {
-      opacity: 1,
-      duration: 2,
-      ease: "power3.out",
-    }, "+=0.1")
+    if (materials.helmet) {
+      tl.to(materials.helmet, {
+        opacity: 1,
+        duration: 2,
+        ease: "power3.out",
+      }, "+=0.1");
+    }
 
     // 3. Wireframe settles to a soft glow overlay (not disappearing)
-    .to(wireframeMaterial, {
+    tl.to(wireframeMaterial, {
       opacity: 0.18,
       duration: 2,
       ease: "power2.inOut",
@@ -272,16 +278,18 @@ export function Helmet({ IsReady, wireframeOnly = false, isMobile = false, isExp
       }
     }
 
-    // 2. Apply disassemble explosion offset to all meshes
+    // 2. Apply disassemble explosion offset only when factor actually changes
     if (mouseRotateRef.current && meshesRef.current.length > 0) {
       const factor = explosionFactor.current.value;
-      meshesRef.current.forEach((mesh) => {
-        if (mesh.userData.initialized) {
-          // Calculate new position: originalPosition + direction * factor * scaling
-          mesh.position.copy(mesh.userData.originalPosition)
-            .addScaledVector(mesh.userData.direction, factor * 0.45);
-        }
-      });
+      if (Math.abs(factor - lastAppliedFactorRef.current) > 0.0001) {
+        lastAppliedFactorRef.current = factor;
+        meshesRef.current.forEach((mesh) => {
+          if (mesh.userData.initialized) {
+            mesh.position.copy(mesh.userData.originalPosition)
+              .addScaledVector(mesh.userData.direction, factor * 0.45);
+          }
+        });
+      }
     }
   });
 

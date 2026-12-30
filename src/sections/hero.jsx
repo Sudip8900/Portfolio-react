@@ -20,6 +20,7 @@ gsap.registerPlugin(ScrollTrigger);
 
 const Hero = ({ IsReady }) => {
     const isMobile = useMediaQuery({ maxWidth: 767 });
+    const isDesktopLg = useMediaQuery({ minWidth: 1024 });
     const [activeCarousel, setActiveCarousel] = useState(0);
     const [isBtnHovered, setIsBtnHovered] = useState(false);
     const [isHelmetExploded, setIsHelmetExploded] = useState(false);
@@ -49,54 +50,69 @@ const Hero = ({ IsReady }) => {
 
     // GSAP Entrance Animations
     useGSAP(() => {
-        // Initial state
-        gsap.set(".grid-cell", { opacity: 0, y: 30 });
-        gsap.set(".bg-logo-text", { opacity: 0 });
-        gsap.set(".scroll-circle-btn", { scale: 0, opacity: 0 });
+        const gridCells = gsap.utils.toArray(".grid-cell");
+        const bgLogos = gsap.utils.toArray(".bg-logo-text");
+        const scrollBtns = gsap.utils.toArray(".scroll-circle-btn");
+        const watermarks = gsap.utils.toArray(".hero-watermark");
+
+        if (gridCells.length) gsap.set(gridCells, { opacity: 0, y: 30 });
+        if (bgLogos.length) gsap.set(bgLogos, { opacity: 0 });
+        if (scrollBtns.length) gsap.set(scrollBtns, { scale: 0, opacity: 0 });
 
         // Parallax scroll animation for background watermark
-        gsap.fromTo(".hero-watermark",
-            { xPercent: 8 },
-            {
-                xPercent: -8,
-                scrollTrigger: {
-                    trigger: "#home",
-                    start: "top bottom",
-                    end: "bottom top",
-                    scrub: 0.5,
+        if (watermarks.length) {
+            gsap.fromTo(watermarks,
+                { xPercent: 8 },
+                {
+                    xPercent: -8,
+                    scrollTrigger: {
+                        trigger: "#home",
+                        start: "top bottom",
+                        end: "bottom top",
+                        scrub: 0.5,
+                    }
                 }
-            }
-        );
+            );
+        }
     }, []);
 
     useGSAP(() => {
         if (!IsReady) return;
 
         const tl = gsap.timeline();
+        const gridCells = gsap.utils.toArray(".grid-cell");
+        const bgLogos = gsap.utils.toArray(".bg-logo-text");
+        const scrollBtns = gsap.utils.toArray(".scroll-circle-btn");
 
         // Stagger grid cells in
-        tl.to(".grid-cell", {
-            opacity: 1,
-            y: 0,
-            duration: 1,
-            stagger: 0.08,
-            ease: "power3.out"
-        });
+        if (gridCells.length) {
+            tl.to(gridCells, {
+                opacity: 1,
+                y: 0,
+                duration: 1,
+                stagger: 0.08,
+                ease: "power3.out"
+            });
+        }
 
         // Background monogram container visibility (piece assembly runs inside SegmentedSP)
-        tl.to(".bg-logo-text", {
-            opacity: 1,
-            duration: 0.25,
-            ease: "power2.out"
-        }, "<0.15");
+        if (bgLogos.length) {
+            tl.to(bgLogos, {
+                opacity: 1,
+                duration: 0.25,
+                ease: "power2.out"
+            }, "<0.15");
+        }
 
         // Floating scroll button scale up
-        tl.to(".scroll-circle-btn", {
-            scale: 1,
-            opacity: 1,
-            duration: 0.8,
-            ease: "back.out(1.7)"
-        }, "-=0.8");
+        if (scrollBtns.length) {
+            tl.to(scrollBtns, {
+                scale: 1,
+                opacity: 1,
+                duration: 0.8,
+                ease: "back.out(1.7)"
+            }, "-=0.8");
+        }
 
         // Count up home project metric
         const countObj = { val: 0 };
@@ -138,7 +154,7 @@ const Hero = ({ IsReady }) => {
             {/* Background Light Text Watermark */}
             <div className="absolute inset-0 pointer-events-none overflow-hidden z-0">
                 <div
-                    className="hero-watermark absolute right-0 top-10 select-none text-[16vw] font-black uppercase leading-none text-[#111111]/[0.02] tracking-tighter"
+                    className="hero-watermark absolute right-0 top-2 md:top-10 select-none text-[16vw] font-black uppercase leading-none text-[#111111]/[0.02] tracking-tighter"
                 >
                     SUDIP
                 </div>
@@ -199,18 +215,18 @@ const Hero = ({ IsReady }) => {
                 </div>
 
                 {/* Column 2 (Center) - Spans 2 cols on tablet/desktop */}
-                <div className="col-span-1 md:col-span-2 border-b md:border-b-0 md:border-r border-[#cfccb8] flex flex-col justify-between h-[80vh] md:h-full relative z-20 order-1 md:order-2 pt-20 md:pt-0">
+                <div className="col-span-1 md:col-span-2 border-b md:border-b-0 md:border-r border-[#cfccb8] flex flex-col justify-between h-[62vh] sm:h-[66vh] min-h-[430px] md:min-h-0 md:h-full relative z-20 order-1 md:order-2 pt-2 md:pt-0">
 
                     {/* 3D Helmet Viewport - spans the full height */}
                     <div className="grid-cell flex-grow relative flex items-center justify-center overflow-hidden h-full">
 
                         {/* Massive segmented background monogram (Cyberpunk sliced SP spanning full column width) */}
-                        <div className="bg-logo-text absolute inset-0 select-none flex items-center justify-center pointer-events-none z-0">
+                        <div className="bg-logo-text absolute inset-0 select-none flex items-center justify-center pointer-events-none z-0 -translate-y-5 md:translate-y-0">
                             <SegmentedSP IsReady={IsReady} className="w-full" />
                         </div>
 
                         {/* Technological Reticle & Glow Background to make the Helmet stand out */}
-                        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[280px] h-[280px] sm:w-[350px] sm:h-[350px] md:w-[450px] md:h-[450px] rounded-full border border-[#cfccb8]/20 flex items-center justify-center pointer-events-none z-0">
+                        <div className="absolute top-[45%] md:top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[260px] h-[260px] sm:w-[340px] sm:h-[340px] md:w-[450px] md:h-[450px] rounded-full border border-[#cfccb8]/20 flex items-center justify-center pointer-events-none z-0">
                             {/* Outer dashed rotating ring */}
                             <div className="absolute inset-0 rounded-full border border-dashed border-orange-600/20 animate-spin-slow" />
                             {/* Inner rotating ring */}
@@ -241,13 +257,13 @@ const Hero = ({ IsReady }) => {
                                     </group>
                                 </Environment>
                                 <SciFiGrid IsReady={IsReady} />
-                                <Helmet IsReady={IsReady} isMobile={isMobile} isExploded={isHelmetExploded} position={isMobile ? [0, -2.9, 0] : [0, -2.9, 0.5]} shadows scale={isMobile ? 0.85 : 0.82} />
+                                <Helmet IsReady={IsReady} isMobile={isMobile} isExploded={isHelmetExploded} position={isMobile ? [0, -2.55, 0] : [0, -2.9, 0.5]} shadows scale={isMobile ? 0.85 : 0.82} />
                             </Canvas>
                         </div>
 
                         {/* Circular View Button (overlapping the canvas bottom) */}
                         <div
-                            className="absolute bottom-12 left-1/2 -translate-x-1/2 z-20 pointer-events-auto flex items-center justify-center"
+                            className="absolute bottom-5 sm:bottom-8 md:bottom-12 left-1/2 -translate-x-1/2 z-20 pointer-events-auto flex items-center justify-center"
                             onMouseEnter={() => setIsBtnHovered(true)}
                             onMouseLeave={() => setIsBtnHovered(false)}
                         >
@@ -276,7 +292,7 @@ const Hero = ({ IsReady }) => {
                                                 }}
                                             >
                                                 {/* Counter-rotating wrapper to keep bubble content upright */}
-                                                <div className="w-12 h-12 md:w-16 md:h-16 rounded-full border-2 border-[#111111] bg-white flex flex-col items-center justify-center shadow-[3px_3px_0px_#cfccb8] transition-all duration-300 hover:scale-110 hover:border-orange-600 hover:shadow-[3px_3px_0px_#ea580c] group animate-counter-orbit">
+                                                <div className="liquid-glass-btn w-12 h-12 md:w-16 md:h-16 rounded-full flex flex-col items-center justify-center hover:scale-110 group animate-counter-orbit">
                                                     <Icon
                                                         icon={bubble.icon}
                                                         width={isMobile ? "18" : "24"}
@@ -284,7 +300,7 @@ const Hero = ({ IsReady }) => {
                                                         className="text-[#111111] group-hover:text-orange-600 transition-colors duration-300"
                                                     />
                                                     <span
-                                                        className="text-[7px] md:text-[9px] font-black tracking-widest text-neutral-400 group-hover:text-orange-600 transition-colors duration-300 uppercase mt-0.5 leading-none"
+                                                        className="text-[7px] md:text-[9px] font-black tracking-widest text-neutral-500 group-hover:text-orange-600 transition-colors duration-300 uppercase mt-0.5 leading-none"
                                                         style={{ fontFamily: '"Michroma", sans-serif' }}
                                                     >
                                                         {bubble.label}
@@ -297,7 +313,7 @@ const Hero = ({ IsReady }) => {
                             </div>
 
                             <Link to="works" smooth={true} duration={600} offset={-50}>
-                                <button className="scroll-circle-btn w-32 h-32 md:w-36 md:h-36 rounded-full bg-[#eae8e4]/90 hover:bg-[#111111] hover:text-[#eae8e4] text-[#111111] font-extrabold text-xs md:text-sm tracking-[0.2em] uppercase border border-[#111111]/25 hover:border-[#111111] backdrop-blur-md transition-all duration-500 flex items-center justify-center shadow-lg cursor-pointer transform hover:scale-105 active:scale-95 z-10 relative" style={{ fontFamily: '"Michroma", sans-serif' }}>
+                                <button className="scroll-circle-btn liquid-glass-btn w-32 h-32 md:w-36 md:h-36 rounded-full font-extrabold text-xs md:text-sm tracking-[0.2em] uppercase flex items-center justify-center cursor-pointer transform hover:scale-105 active:scale-95 z-10 relative" style={{ fontFamily: '"Michroma", sans-serif' }}>
                                     View Works
                                 </button>
                             </Link>
@@ -314,11 +330,13 @@ const Hero = ({ IsReady }) => {
                         {/* Subtle atmospheric gradient behind */}
                         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[80%] h-[80%] rounded-full bg-[radial-gradient(circle,_rgba(255,106,0,0.06)_0%,_rgba(207,204,184,0.15)_45%,_transparent_75%)] blur-2xl pointer-events-none z-0" />
 
-                        <div className="absolute inset-0 w-full h-full z-10">
-                            <Canvas frameloop={isHeroVisible ? "always" : "never"} dpr={[1, 1.5]} gl={{ localClippingEnabled: true, powerPreference: "high-performance" }} camera={{ position: [0, 0, 10], fov: 17.5, near: 1, far: 20 }} className="w-full h-full">
-                                <Helmet IsReady={IsReady} wireframeOnly={true} position={[0, -4.0, 0.5]} scale={1.05} />
-                            </Canvas>
-                        </div>
+                        {isDesktopLg && (
+                            <div className="absolute inset-0 w-full h-full z-10">
+                                <Canvas frameloop={isHeroVisible ? "always" : "never"} dpr={[1, 1.5]} gl={{ localClippingEnabled: true, powerPreference: "high-performance" }} camera={{ position: [0, 0, 10], fov: 17.5, near: 1, far: 20 }} className="w-full h-full">
+                                    <Helmet IsReady={IsReady} wireframeOnly={true} position={[0, -4.0, 0.5]} scale={1.05} />
+                                </Canvas>
+                            </div>
+                        )}
                     </div>
 
                     {/* Box 3.1: Mini Carousel (Skill Showcase) */}
@@ -326,7 +344,7 @@ const Hero = ({ IsReady }) => {
                         <div className="flex items-center justify-between w-full gap-4">
                             <button
                                 onClick={handlePrevCarousel}
-                                className="w-9 h-9 md:w-10 md:h-10 lg:w-12 lg:h-12 rounded-full border border-[#cfccb8] flex items-center justify-center text-neutral-600 hover:text-black hover:border-black transition-all cursor-pointer"
+                                className="liquid-glass-btn w-9 h-9 md:w-10 md:h-10 lg:w-12 lg:h-12 rounded-full flex items-center justify-center cursor-pointer active:scale-95"
                             >
                                 <Icon icon="lucide:arrow-left" width="18" height="18" />
                             </button>
@@ -339,7 +357,7 @@ const Hero = ({ IsReady }) => {
 
                             <button
                                 onClick={handleNextCarousel}
-                                className="w-9 h-9 md:w-10 md:h-10 lg:w-12 lg:h-12 rounded-full border border-[#cfccb8] flex items-center justify-center text-neutral-600 hover:text-black hover:border-black transition-all cursor-pointer"
+                                className="liquid-glass-btn w-9 h-9 md:w-10 md:h-10 lg:w-12 lg:h-12 rounded-full flex items-center justify-center cursor-pointer active:scale-95"
                             >
                                 <Icon icon="lucide:arrow-right" width="18" height="18" />
                             </button>
@@ -357,16 +375,16 @@ const Hero = ({ IsReady }) => {
 
                     {/* Box 3.2: Social Links Row */}
                     <div className="grid-cell border-b border-[#cfccb8] py-3 md:py-4 px-6 md:px-8 flex justify-center gap-4 md:gap-6 items-center min-h-[50px] md:min-h-[60px] xl:min-h-[70px] pointer-events-auto">
-                        <a href="https://github.com/Sudip8900" target="_blank" rel="noreferrer" className="w-8 h-8 md:w-9 md:h-9 lg:w-11 lg:h-11 rounded-full border border-[#cfccb8]/60 bg-white/30 flex items-center justify-center text-neutral-600 hover:text-orange-600 hover:border-orange-500 transition-all">
+                        <a href="https://github.com/Sudip8900" target="_blank" rel="noreferrer" className="liquid-glass-btn w-8 h-8 md:w-9 md:h-9 lg:w-11 lg:h-11 rounded-full flex items-center justify-center active:scale-95">
                             <Icon icon="mdi:github" width="18" md:width="20" lg:width="22" height="18" md:height="20" lg:height="22" />
                         </a>
-                        <a href="https://www.linkedin.com/in/sudip-pan-7a3946253" target="_blank" rel="noreferrer" className="w-8 h-8 md:w-9 md:h-9 lg:w-11 lg:h-11 rounded-full border border-[#cfccb8]/60 bg-white/30 flex items-center justify-center text-neutral-600 hover:text-orange-600 hover:border-orange-500 transition-all">
+                        <a href="https://www.linkedin.com/in/sudip-pan-7a3946253" target="_blank" rel="noreferrer" className="liquid-glass-btn w-8 h-8 md:w-9 md:h-9 lg:w-11 lg:h-11 rounded-full flex items-center justify-center active:scale-95">
                             <Icon icon="mdi:linkedin" width="18" md:width="20" lg:width="22" height="18" md:height="20" lg:height="22" />
                         </a>
-                        <a href="https://www.instagram.com/sudip_pan00/" target="_blank" rel="noreferrer" className="w-8 h-8 md:w-9 md:h-9 lg:w-11 lg:h-11 rounded-full border border-[#cfccb8]/60 bg-white/30 flex items-center justify-center text-neutral-600 hover:text-orange-600 hover:border-orange-500 transition-all">
+                        <a href="https://www.instagram.com/sudip_pan00/" target="_blank" rel="noreferrer" className="liquid-glass-btn w-8 h-8 md:w-9 md:h-9 lg:w-11 lg:h-11 rounded-full flex items-center justify-center active:scale-95">
                             <Icon icon="mdi:instagram" width="18" md:width="20" lg:width="22" height="18" md:height="20" lg:height="22" />
                         </a>
-                        <a href="https://www.facebook.com/sudip.pan.792/" target="_blank" rel="noreferrer" className="w-8 h-8 md:w-9 md:h-9 lg:w-11 lg:h-11 rounded-full border border-[#cfccb8]/60 bg-white/30 flex items-center justify-center text-neutral-600 hover:text-orange-600 hover:border-orange-500 transition-all">
+                        <a href="https://www.facebook.com/sudip.pan.792/" target="_blank" rel="noreferrer" className="liquid-glass-btn w-8 h-8 md:w-9 md:h-9 lg:w-11 lg:h-11 rounded-full flex items-center justify-center active:scale-95">
                             <Icon icon="mdi:facebook" width="18" md:width="20" lg:width="22" height="18" md:height="20" lg:height="22" />
                         </a>
                     </div>

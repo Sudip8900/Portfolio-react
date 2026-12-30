@@ -1,9 +1,9 @@
 import { useGSAP } from '@gsap/react';
-import React, { useRef, useState, useEffect } from 'react';
+import React, { useMemo, useRef, useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { BlenderProjects, UnrealProjects, CodingProjects, VLSIProjects, unrealStatuses } from '../constants';
+import { BlenderProjects, UnrealProjects, CodingProjects, VLSIProjects } from '../constants';
 import { Icon } from '@iconify/react';
 import Magnetic from '../componnts/Magnetic.jsx';
 import InteractiveCard from '../componnts/InteractiveCard.jsx';
@@ -15,22 +15,27 @@ gsap.registerPlugin(ScrollTrigger);
 
 // Helper component to handle smooth image transitions and show loading state
 const PreviewImage = ({ src, images, alt }) => {
-    const imageList = Array.isArray(images) && images.length > 0 ? images : (src ? [src] : []);
+    const imageList = useMemo(
+        () => (Array.isArray(images) && images.length > 0 ? images : src ? [src] : []),
+        [images, src]
+    );
     const [currentIndex, setCurrentIndex] = useState(0);
-    const [loaded, setLoaded] = useState(false);
+    const [loadedSrc, setLoadedSrc] = useState(null);
 
     const activeSrc = imageList[currentIndex] || src;
+    const loaded = loadedSrc === activeSrc;
 
     useEffect(() => {
-        setLoaded(false);
         if (!activeSrc) return;
         const img = new Image();
         img.src = activeSrc;
         if (img.complete) {
-            setLoaded(true);
-        } else {
-            img.onload = () => setLoaded(true);
+            const id = requestAnimationFrame(() => setLoadedSrc(activeSrc));
+            return () => cancelAnimationFrame(id);
         }
+        const onImgLoad = () => setLoadedSrc(activeSrc);
+        img.addEventListener('load', onImgLoad);
+        return () => img.removeEventListener('load', onImgLoad);
     }, [activeSrc]);
 
     useEffect(() => {
@@ -51,9 +56,10 @@ const PreviewImage = ({ src, images, alt }) => {
             <img
                 src={activeSrc}
                 alt={alt}
+                decoding="async"
                 className={`w-full h-full object-contain p-2 transition-opacity duration-500 ${loaded ? 'opacity-100' : 'opacity-0'
                     }`}
-                onLoad={() => setLoaded(true)}
+                onLoad={() => setLoadedSrc(activeSrc)}
             />
             {imageList.length > 1 && (
                 <div className="absolute bottom-2 right-2 flex items-center gap-1.5 z-10 bg-black/70 px-2 py-1 rounded-full border border-white/10">
@@ -71,11 +77,8 @@ const PreviewImage = ({ src, images, alt }) => {
 
 // Helper component to handle smooth iframe transitions and show loading state
 const PreviewIframe = ({ videoId }) => {
-    const [loaded, setLoaded] = useState(false);
-
-    useEffect(() => {
-        setLoaded(false);
-    }, [videoId]);
+    const [loadedId, setLoadedId] = useState(null);
+    const loaded = loadedId === videoId;
 
     return (
         <div className="w-full h-full relative bg-black">
@@ -85,11 +88,12 @@ const PreviewIframe = ({ videoId }) => {
                 </div>
             )}
             <iframe
+                key={videoId}
                 src={`https://www.youtube.com/embed/${videoId}?autoplay=1&mute=1&loop=1&playlist=${videoId}&controls=0&modestbranding=1&playsinline=1&rel=0`}
                 allow="autoplay; encrypted-media"
                 className={`w-full h-full border-none pointer-events-none transition-opacity duration-500 ${loaded ? 'opacity-100' : 'opacity-0'
                     }`}
-                onLoad={() => setLoaded(true)}
+                onLoad={() => setLoadedId(videoId)}
             />
         </div>
     );
@@ -199,6 +203,9 @@ const TypewriterInner = ({
                         phaseTimer = 0;
                     }
                 }
+            } else if (!isTypingRef.current) {
+                // No vertical overflow once typing ends: stop idle rAF polling
+                return;
             }
 
             rafId = requestAnimationFrame(tick);
@@ -232,7 +239,9 @@ const TypewriterText = ({ text = '', restartKey, ...props }) => (
 );
 
 const Works = () => {
-    const [activeProject, setActiveProject] = useState(null);
+    const [activeProject, setActiveProject] = useState(() =>
+        BlenderProjects.length > 0 ? { type: "blender", ...BlenderProjects[0] } : null
+    );
     const [hoveredProject, setHoveredProject] = useState(null);
     const [displayProject, setDisplayProject] = useState(null);
     const [selectedCategory, setSelectedCategory] = useState("All");
@@ -365,13 +374,6 @@ const Works = () => {
         };
     }, []);
 
-    // Default to the first Blender project when loaded
-    useEffect(() => {
-        if (!activeProject && BlenderProjects.length > 0) {
-            setActiveProject({ type: "blender", ...BlenderProjects[0] });
-        }
-    }, [activeProject]);
-
     // Preload all project images for instant swapping (deferred to prioritize main page load animations)
     useEffect(() => {
         const timer = setTimeout(() => {
@@ -444,14 +446,14 @@ const Works = () => {
                 gsap.set(floatingRef.current, { x: targetX, y: targetY });
             }
             isPreviewOpenRef.current = true;
-            setDisplayProject(hoveredProject);
-            return;
+            const rafId = requestAnimationFrame(() => setDisplayProject(hoveredProject));
+            return () => cancelAnimationFrame(rafId);
         }
 
         isPreviewOpenRef.current = false;
         if (!floatingCardRef.current) {
-            setDisplayProject(null);
-            return;
+            const rafId = requestAnimationFrame(() => setDisplayProject(null));
+            return () => cancelAnimationFrame(rafId);
         }
 
         gsap.killTweensOf(floatingCardRef.current);
@@ -511,13 +513,18 @@ const Works = () => {
         return () => ctx.revert();
     }, [displayProject]);
 
-    // Track category switch animations for coding list
+    // Track category switch animations for coding list (only when coding view is rendered)
     useEffect(() => {
-        gsap.fromTo('.gsap-coding-row',
+        if (renderedCell !== 'coding') return;
+        const codingRows = drawerRef.current?.querySelectorAll('.gsap-coding-row');
+        if (!codingRows?.length) return;
+
+        gsap.fromTo(
+            codingRows,
             { opacity: 0, x: -10 },
             { opacity: 1, x: 0, duration: 0.3, stagger: 0.05, ease: "power2.out" }
         );
-    }, [selectedCategory]);
+    }, [selectedCategory, renderedCell]);
 
 
     /* ================= GSAP ANIMATIONS ================= */
@@ -531,33 +538,42 @@ const Works = () => {
 
         // Heading Reveal
         if (headingRef.current) {
-            tl.from(headingRef.current.querySelector('.header-block'), {
-                duration: 0.5,
-                scaleX: 0,
-                opacity: 0,
-                transformOrigin: "right center",
-                ease: "power2.out",
-            })
-                .from(headingRef.current.querySelectorAll('.header-char'), {
+            const headerBlock = headingRef.current.querySelector('.header-block');
+            const headerChars = headingRef.current.querySelectorAll('.header-char');
+
+            if (headerBlock) {
+                tl.from(headerBlock, {
+                    duration: 0.5,
+                    scaleX: 0,
+                    opacity: 0,
+                    transformOrigin: "right center",
+                    ease: "power2.out",
+                });
+            }
+            if (headerChars.length) {
+                tl.from(headerChars, {
                     duration: 0.6,
                     opacity: 0,
                     y: 30,
                     rotateX: -90,
                     stagger: 0.03,
                     ease: "back.out(1.7)",
-                }, "-=0.2")
-                .from(lineRef.current, {
+                }, "-=0.2");
+            }
+            if (lineRef.current) {
+                tl.from(lineRef.current, {
                     duration: 0.8,
                     scaleX: 0,
                     transformOrigin: "right center",
                     ease: "power3.out",
                 }, "-=0.4");
+            }
         }
 
         // Subtitles Reveal
         const isMobile = window.innerWidth < 768;
         const subToAnimate = isMobile ? subRef2.current : subRef.current;
-        if (subToAnimate) {
+        if (subToAnimate?.children?.length) {
             tl.from(subToAnimate.children, {
                 duration: 0.6,
                 opacity: 0,
@@ -576,43 +592,50 @@ const Works = () => {
             }, "-=0.4");
         }
 
-        // Counters Count-Up
-        const keys = ['blender', 'unreal', 'coding', 'vlsi', 'total'];
-        const values = {
-            blender: BlenderProjects.length,
-            unreal: UnrealProjects.length,
-            coding: CodingProjects.length,
-            vlsi: VLSIProjects.length,
-            total: total
-        };
-        keys.forEach(key => {
-            if (!dashboardRef.current) return;
-            const obj = { val: 0 };
-            gsap.to(obj, {
-                val: values[key],
+        // Batched single ScrollTrigger count-up across all archive counters
+        if (dashboardRef.current) {
+            const values = {
+                blender: BlenderProjects.length,
+                unreal: UnrealProjects.length,
+                coding: CodingProjects.length,
+                vlsi: VLSIProjects.length,
+                total,
+            };
+            const progressObj = { p: 0 };
+            gsap.to(progressObj, {
+                p: 1,
                 duration: 2,
                 ease: 'power2.out',
                 scrollTrigger: { trigger: dashboardRef.current, start: 'top 85%' },
                 onUpdate: () => {
-                    const rounded = Math.round(obj.val);
-                    setAnimatedCounts(prev => (prev[key] === rounded ? prev : { ...prev, [key]: rounded }));
+                    const p = progressObj.p;
+                    setAnimatedCounts({
+                        blender: Math.round(values.blender * p),
+                        unreal: Math.round(values.unreal * p),
+                        coding: Math.round(values.coding * p),
+                        vlsi: Math.round(values.vlsi * p),
+                        total: Math.round(values.total * p),
+                    });
                 },
             });
-        });
+        }
 
         // Parallax scroll animation for background watermark
-        gsap.fromTo(".works-watermark",
-            { xPercent: -8 },
-            {
-                xPercent: 8,
-                scrollTrigger: {
-                    trigger: "#works",
-                    start: "top bottom",
-                    end: "bottom top",
-                    scrub: 0.5,
+        const watermarks = gsap.utils.toArray(".works-watermark");
+        if (watermarks.length) {
+            gsap.fromTo(watermarks,
+                { xPercent: -8 },
+                {
+                    xPercent: 8,
+                    scrollTrigger: {
+                        trigger: "#works",
+                        start: "top bottom",
+                        end: "bottom top",
+                        scrub: 0.5,
+                    }
                 }
-            }
-        );
+            );
+        }
 
     }, [BlenderProjects.length, UnrealProjects.length, CodingProjects.length, VLSIProjects.length]);
 
@@ -842,7 +865,7 @@ const Works = () => {
                                                         <button
                                                             type="button"
                                                             onClick={() => setSelectedCell(null)}
-                                                            className="px-2.5 py-1 border border-[#111111]/30 bg-[#eae8e4] hover:bg-orange-600 hover:text-white hover:border-orange-600 text-[#111111] text-[10px] font-mono tracking-widest uppercase transition-colors cursor-pointer shrink-0"
+                                                            className="liquid-glass-btn rounded-full px-3 py-1 text-[10px] font-mono tracking-widest uppercase cursor-pointer shrink-0 active:scale-95"
                                                         >
                                                             [ × ]
                                                         </button>
@@ -865,9 +888,9 @@ const Works = () => {
                                                                     key={category}
                                                                     type="button"
                                                                     onClick={() => setSelectedCategory(category)}
-                                                                    className={`px-3 py-1 text-[10px] tracking-widest uppercase border transition-all duration-300 cursor-pointer ${selectedCategory === category
-                                                                        ? 'border-orange-600 bg-orange-600/10 text-orange-600 font-bold'
-                                                                        : 'border-[#cfccb8] bg-transparent text-neutral-500 hover:text-[#111111] hover:border-[#111111]'
+                                                                    className={`rounded-full px-3.5 py-1 text-[10px] tracking-widest uppercase cursor-pointer active:scale-95 ${selectedCategory === category
+                                                                        ? 'liquid-glass-btn-accent font-bold'
+                                                                        : 'liquid-glass-btn opacity-85'
                                                                         }`}
                                                                 >
                                                                     {category}

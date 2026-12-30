@@ -11,7 +11,6 @@ import { useProgress } from '@react-three/drei';
 import Experience from './sections/Experience';
 import Achievements from './sections/Achievements';
 
-import CustomCursor from './componnts/CustomCursor';
 import LoadingScreen from './componnts/LoadingScreen';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -94,7 +93,6 @@ const App = () => {
 
   return (
     <>
-      <CustomCursor />
       <ReactLenis root
         ref={(node) => {
           if (node && node.lenis) {

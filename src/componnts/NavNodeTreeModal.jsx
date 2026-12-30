@@ -6,10 +6,6 @@ import { sectionsList, sectionIcons } from '../constants';
 
 const WIDE_CHAMFER_CLIP =
   'polygon(21% 0%, 79% 0%, 100% 38%, 100% 62%, 79% 100%, 21% 100%, 0% 62%, 0% 38%)';
-const OUTER_BADGE_CLIP =
-  'polygon(0 0, 100% 0, 100% 100%, 14px 100%, 0 calc(100% - 14px))';
-const INNER_BADGE_CLIP =
-  'polygon(0 0, 100% 0, 100% 100%, 13px 100%, 0 calc(100% - 13px))';
 
 const NAV_POSITIONS = {
   home: { left: '50%', top: '14.85%', conduit: 'M 580 226 L 580 184' },
@@ -31,42 +27,33 @@ const NavBadgeLink = ({ href, tag, label, icon, external = true }) => (
     href={href}
     target={external ? '_blank' : undefined}
     rel={external ? 'noreferrer' : undefined}
-    style={{ clipPath: OUTER_BADGE_CLIP }}
-    className="group relative inline-block p-[1.5px] bg-[#ff5a43]/45 hover:bg-[#ff8a78] transition-all duration-200 cursor-pointer select-none"
+    className="liquid-glass-btn-dark rounded-full group relative inline-flex px-4 sm:px-5 py-2.5 sm:py-3 items-center justify-between gap-3 cursor-pointer select-none active:scale-95"
   >
-    <div
-      style={{ clipPath: INNER_BADGE_CLIP }}
-      className="relative px-4 sm:px-5 py-2.5 sm:py-3 bg-[#141210] group-hover:bg-[#ff5a43] text-[#ff5a43] group-hover:text-[#140909] flex items-center justify-between gap-3 transition-colors duration-200"
-    >
-      {/* Top highlight bevel matching scrollbox cards */}
-      <div className="absolute top-0 left-0 right-0 h-[2px] bg-[#ff5a43]/20 group-hover:bg-[#ffb3a7]/85 transition-colors duration-200" />
-
-      <div className="flex items-center gap-2.5 min-w-0">
-        {icon && (
-          <Icon
-            icon={icon}
-            width="18"
-            height="18"
-            className="shrink-0 text-[#ff5a43] group-hover:text-[#140909] transition-colors"
-          />
-        )}
-        <div className="flex flex-col items-start leading-tight min-w-0">
-          <span className="text-[8px] font-mono tracking-[0.2em] uppercase text-[#ff5a43]/65 group-hover:text-[#140909]/75 font-bold">
-            {tag}
-          </span>
-          <span className="text-xs sm:text-sm font-extrabold tracking-[0.14em] uppercase truncate">
-            {label}
-          </span>
-        </div>
+    <div className="flex items-center gap-2.5 min-w-0">
+      {icon && (
+        <Icon
+          icon={icon}
+          width="18"
+          height="18"
+          className="shrink-0 text-[#ff5a43] group-hover:text-white transition-colors"
+        />
+      )}
+      <div className="flex flex-col items-start leading-tight min-w-0">
+        <span className="text-[8px] font-mono tracking-[0.2em] uppercase text-[#ff5a43]/75 group-hover:text-white/80 font-bold">
+          {tag}
+        </span>
+        <span className="text-xs sm:text-sm font-extrabold tracking-[0.14em] uppercase truncate">
+          {label}
+        </span>
       </div>
-
-      <Icon
-        icon="ion:arrow-up-right-box-outline"
-        width="15"
-        height="15"
-        className="shrink-0 opacity-50 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all"
-      />
     </div>
+
+    <Icon
+      icon="ion:arrow-up-right-box-outline"
+      width="15"
+      height="15"
+      className="shrink-0 opacity-60 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all"
+    />
   </a>
 );
 
@@ -348,21 +335,14 @@ const NavNodeTreeModal = ({ isOpen, onClose, onExitComplete }) => {
 
       {/* Top HUD Header Strip */}
       <div className="nav-tree-meta flex flex-wrap items-center justify-between gap-4 relative z-20 shrink-0 border-b border-[#ff5a43]/25 pb-4">
-        {/* Top-Left Large Chamfered Close Button */}
+        {/* Top-Left Large Liquid Glass Close Button */}
         <button
           type="button"
           onClick={onClose}
-          style={{ clipPath: OUTER_BADGE_CLIP }}
-          className="group p-[1.5px] bg-[#ff5a43]/75 hover:bg-[#ff8a78] transition-all duration-200 cursor-pointer shrink-0"
+          className="liquid-glass-btn-dark group rounded-full px-6 sm:px-8 py-3 sm:py-3.5 font-mono text-sm sm:text-base font-black tracking-[0.22em] uppercase flex items-center gap-3 cursor-pointer shrink-0 active:scale-95"
         >
-          <div
-            style={{ clipPath: INNER_BADGE_CLIP }}
-            className="relative px-6 sm:px-8 py-3 sm:py-3.5 bg-[#170b0d] group-hover:bg-[#ff5a43] text-[#ff5a43] group-hover:text-[#140909] font-mono text-sm sm:text-base font-black tracking-[0.22em] uppercase transition-colors duration-200 flex items-center gap-3"
-          >
-            <div className="absolute top-0 left-0 right-0 h-[2px] bg-[#ff5a43]/25 group-hover:bg-[#ffb3a7]/90 transition-colors" />
-            <span className="text-base sm:text-lg leading-none">[ × ]</span>
-            <span>CLOSE MENU</span>
-          </div>
+          <span className="text-base sm:text-lg leading-none text-[#ff5a43] group-hover:text-white">[ × ]</span>
+          <span>CLOSE MENU</span>
         </button>
 
         {/* Right: SYS_NAVIGATOR Status & Mini Radar */}
@@ -525,23 +505,15 @@ const NavNodeTreeModal = ({ isOpen, onClose, onExitComplete }) => {
             icon="carbon:email"
             external={false}
           />
-          <div
-            style={{ clipPath: OUTER_BADGE_CLIP }}
-            className="hidden sm:inline-block p-[1.5px] bg-[#ff5a43]/30"
-          >
-            <div
-              style={{ clipPath: INNER_BADGE_CLIP }}
-              className="px-4 py-2.5 bg-[#0f1419] flex items-center gap-2.5"
-            >
-              <Icon icon="carbon:location" width="16" className="text-[#ff5a43] shrink-0" />
-              <div className="flex flex-col leading-tight">
-                <span className="text-[8px] font-mono tracking-[0.2em] text-[#ff5a43]/65 uppercase font-bold">
-                  // LOCATION
-                </span>
-                <span className="text-[11px] font-bold tracking-wider text-white/90 uppercase">
-                  WEST BENGAL, INDIA
-                </span>
-              </div>
+          <div className="hidden sm:inline-flex px-4 py-2.5 rounded-full border border-white/20 bg-[#1a181c]/65 backdrop-blur-2xl shadow-[inset_0_1px_1px_rgba(255,255,255,0.28)] items-center gap-2.5">
+            <Icon icon="carbon:location" width="16" className="text-[#ff5a43] shrink-0" />
+            <div className="flex flex-col leading-tight">
+              <span className="text-[8px] font-mono tracking-[0.2em] text-[#ff5a43]/75 uppercase font-bold">
+                // LOCATION
+              </span>
+              <span className="text-[11px] font-bold tracking-wider text-white/90 uppercase">
+                WEST BENGAL, INDIA
+              </span>
             </div>
           </div>
         </div>

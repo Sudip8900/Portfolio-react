@@ -1,4 +1,4 @@
-import { useRef, useState, useEffect } from 'react';
+import { useRef, useState } from 'react';
 import { useGSAP } from '@gsap/react';
 import gsap from 'gsap';
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -17,19 +17,20 @@ const About = () => {
     const headingRef = useRef(null);
     const lineRef = useRef(null);
 
-    // Sync hovered skill when active tab changes
-    useEffect(() => {
-        if (SkillsData[activeTab]) {
-            setHoveredSkill(SkillsData[activeTab].skills[0]);
-        }
-    }, [activeTab]);
-
     const handlePrevTab = () => {
-        setActiveTab((prev) => (prev === 0 ? SkillsData.length - 1 : prev - 1));
+        const nextIdx = activeTab === 0 ? SkillsData.length - 1 : activeTab - 1;
+        setActiveTab(nextIdx);
+        if (SkillsData[nextIdx]?.skills?.[0]) {
+            setHoveredSkill(SkillsData[nextIdx].skills[0]);
+        }
     };
 
     const handleNextTab = () => {
-        setActiveTab((prev) => (prev === SkillsData.length - 1 ? 0 : prev + 1));
+        const nextIdx = activeTab === SkillsData.length - 1 ? 0 : activeTab + 1;
+        setActiveTab(nextIdx);
+        if (SkillsData[nextIdx]?.skills?.[0]) {
+            setHoveredSkill(SkillsData[nextIdx].skills[0]);
+        }
     };
 
 
@@ -72,27 +73,36 @@ const About = () => {
         });
 
         if (headingRef.current) {
-            tl.from(headingRef.current.querySelector('.header-block'), {
-                duration: 0.5,
-                scaleX: 0,
-                opacity: 0,
-                transformOrigin: "left center",
-                ease: "power2.out",
-            })
-                .from(headingRef.current.querySelectorAll('.header-char'), {
+            const headerBlock = headingRef.current.querySelector('.header-block');
+            const headerChars = headingRef.current.querySelectorAll('.header-char');
+
+            if (headerBlock) {
+                tl.from(headerBlock, {
+                    duration: 0.5,
+                    scaleX: 0,
+                    opacity: 0,
+                    transformOrigin: "left center",
+                    ease: "power2.out",
+                });
+            }
+            if (headerChars.length) {
+                tl.from(headerChars, {
                     duration: 0.6,
                     opacity: 0,
                     y: 30,
                     rotateX: -90,
                     stagger: 0.03,
                     ease: "back.out(1.7)",
-                }, "-=0.2")
-                .from(lineRef.current, {
+                }, "-=0.2");
+            }
+            if (lineRef.current) {
+                tl.from(lineRef.current, {
                     duration: 0.8,
                     scaleX: 0,
                     transformOrigin: "left center",
                     ease: "power3.out",
                 }, "-=0.4");
+            }
         }
 
         if (prefersReducedMotion) {
@@ -161,6 +171,7 @@ const About = () => {
                     }
                 });
 
+                const profileGuides = gsap.utils.toArray(".gsap-profile-guides");
                 assembleTl.fromTo(pieces,
                     {
                         x: (_, el) => Number(el.dataset.fromX || 0) * 1.35,
@@ -176,15 +187,18 @@ const About = () => {
                         stagger: { amount: 0.45, from: "edges" },
                     },
                     0
-                ).fromTo(".gsap-profile-guides",
-                    { opacity: 0 },
-                    {
-                        opacity: (_, el) => el.tagName.toLowerCase() === 'circle' ? 1 : Number(el.getAttribute('opacity') || 0.7),
-                        duration: 0.7,
-                        ease: "power2.out",
-                    },
-                    0.75
                 );
+                if (profileGuides.length) {
+                    assembleTl.fromTo(profileGuides,
+                        { opacity: 0 },
+                        {
+                            opacity: (_, el) => el.tagName.toLowerCase() === 'circle' ? 1 : Number(el.getAttribute('opacity') || 0.7),
+                            duration: 0.7,
+                            ease: "power2.out",
+                        },
+                        0.75
+                    );
+                }
             }
         }
     }, { scope: sectionRef });
@@ -208,7 +222,7 @@ const About = () => {
                     background-color: var(--bg);
                     color: var(--ink);
                 }
-                .about-editorial-container *:not(.interactive-skill-balls-container, .interactive-skill-balls-container *) {
+                .about-editorial-container *:not(.interactive-skill-balls-container, .interactive-skill-balls-container *, .liquid-glass-btn) {
                     border-radius: 0px !important;
                     box-shadow: none !important;
                 }
@@ -349,11 +363,11 @@ const About = () => {
                                 <span style={{ fontSize: '0.8rem', letterSpacing: '0.12em', color: 'var(--mid)' }} className="uppercase  ">
                                     {categoryNames[activeTab]}
                                 </span>
-                                <div className="flex gap-5 text-m">
-                                    <button onClick={handlePrevTab} className=" text-white bg-black hover:bg-orange-600 cursor-pointer transition-colors px-3 py-0 pb-[6px] ">
+                                <div className="flex gap-3 text-m">
+                                    <button onClick={handlePrevTab} className="liquid-glass-btn rounded-full px-3.5 py-1 cursor-pointer active:scale-95">
                                         ←
                                     </button>
-                                    <button onClick={handleNextTab} className=" text-white bg-black hover:bg-orange-600 cursor-pointer transition-colors px-3 py-0 pb-[6px] ">
+                                    <button onClick={handleNextTab} className="liquid-glass-btn rounded-full px-3.5 py-1 cursor-pointer active:scale-95">
                                         →
                                     </button>
                                 </div>
