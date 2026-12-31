@@ -257,6 +257,12 @@ export const UnrealProjects = [
         Link: "https://youtu.be/8B9YRjWv-sc",
         description: `The Free Flow Combat System has been enhanced with distance-based animation selection and animation shuffling to create more dynamic and responsive combat interactions. The system now evaluates the distance between the player and the target to determine the appropriate attack animation, allowing for context-sensitive combat moves. Additionally, animation shuffling introduces variability in attack sequences, preventing repetitive combat patterns and enhancing the overall gameplay experience.`,
     },
+    {
+        id: 11,
+        name: "New Player HUD UI",
+        Link: "https://youtu.be/_6OCfKH0QYI",
+        description: `A new player HUD UI has been designed and implemented to provide clear and intuitive feedback to the player during gameplay. The HUD includes health bars, stamina indicators, charge bar, focus bar and weapon informations all presented in a visually cohesive manner. The UI elements are dynamically updated based on gameplay events, ensuring that players have real-time information about their character's status and available actions.`,
+    },
 ];
 
 export const CodingProjects = [
